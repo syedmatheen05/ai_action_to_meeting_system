@@ -28,7 +28,7 @@
   <div class="task">
     <span class="state {{ t.status|lower|replace(' ', '-') }}">{{ t.status }}</span>
     <div><b>{{ t.description }}</b><small>{{ t.assignee_name }}{% if t.deadline %} · Due {{ t.deadline.strftime('%d %b %Y') }}{% endif %}</small></div>
-    <form method="post" action="{{ url_for('tasks.update_task', task_id=t.id) }}">
+    <form method="post" action="{{ url_for('update_task', task_id=t.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <select name="status" data-autosubmit aria-label="Status for: {{ t.description }}">
         <option {% if t.status == 'Pending' %}selected{% endif %}>Pending</option>

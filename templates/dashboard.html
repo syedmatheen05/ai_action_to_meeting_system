@@ -5,7 +5,7 @@
     <span class="pill">● INTELLIGENCE ENGINE ACTIVE</span>
     <h2>From conversation<br><em>to execution.</em></h2>
     <p>Gemini transcribes meetings. AI extracts decisions, owners, deadlines and action items. NEXUS keeps everything trackable.</p>
-    <a class="btn" href="{{ url_for('meetings.new_meeting') }}">Start analysis →</a>
+    <a class="btn" href="{{ url_for('new_meeting') }}">Start analysis →</a>
   </div>
   <div class="reactor"><i></i><i></i><b>NEXUS</b></div>
 </section>
@@ -19,7 +19,7 @@
   <section class="panel">
     <h3>Recent intelligence</h3>
     {% for m in meetings %}
-    <a class="meeting" href="{{ url_for('meetings.meeting_detail', meeting_id=m.id) }}">
+    <a class="meeting" href="{{ url_for('meeting_detail', meeting_id=m.id) }}">
       <span>◈</span>
       <div><b>{{ m.title }}</b><small>{{ m.created_at.strftime('%d %b %Y · %I:%M %p') }}</small></div>
       <em>{{ m.tasks|length }} actions →</em>
