@@ -27,7 +27,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, joinedload, mapped_column, r
 from sqlalchemy.pool import NullPool
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 from ai import (
     CHAT_SYSTEM_INSTRUCTION, AIServiceError, analyze_meeting, get_gemini_service, parse_deadline,
@@ -120,12 +120,26 @@ app.config["MAIL_DEFAULT_SENDER"] = os.environ.get("MAIL_DEFAULT_SENDER", "").st
 app.config["REMINDER_INTERVAL_MINUTES"] = max(1, _int("REMINDER_INTERVAL_MINUTES", 30))
 app.config["SCHEDULER_ENABLED"] = _bool("SCHEDULER_ENABLED", True)
 
+def encode_url_password(url):
+    """Percent-encode the password in a database URL so characters like @ + # / : ? do not break parsing."""
+    scheme, sep, rest = url.partition("://")
+    if not sep or "@" not in rest:
+        return url
+    userinfo, _, hostpart = rest.rpartition("@")  # the LAST @ separates credentials from host
+    if ":" not in userinfo:
+        return url
+    user, _, password = userinfo.partition(":")
+    return f"{scheme}://{user}:{quote(unquote(password), safe='')}@{hostpart}"
+
+
 # DATABASE (Supabase PostgreSQL via the SUPABASE env var, like the Roadside project; DATABASE_URL also works)
 database_url = (os.environ.get("SUPABASE") or os.environ.get("DATABASE_URL") or "").strip()
 if database_url.startswith("postgres://"):
     database_url = "postgresql://" + database_url[len("postgres://"):]
 if database_url.startswith("postgresql+psycopg://"):  # old NEXUS URL style; this build uses psycopg2
     database_url = "postgresql://" + database_url[len("postgresql+psycopg://"):]
+if database_url.startswith("postgresql"):
+    database_url = encode_url_password(database_url)
 if not database_url:
     if IS_PRODUCTION:
         raise RuntimeError("SUPABASE (or DATABASE_URL) environment variable is not set")
