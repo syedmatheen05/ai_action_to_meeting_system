@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, empty %}
+{% block title %}Search{% endblock %}{% block eyebrow %}Everything{% endblock %}{% block heading %}Search{% endblock %}
+{% block content %}
+<form class="filters compact" method="get">
+  <div style="flex:3;min-width:240px"><label>Search</label><input name="q" value="{{ q }}" placeholder="Titles, transcripts, decisions, tasks, people, minutes…" autofocus></div>
+  <div><label>In</label><select name="scope">{% for s in scopes %}<option {{ 'selected' if args.get('scope') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Status</label><select name="status"><option value="">Any</option>{% for s in TASK_STATUSES %}<option {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}<option {{ 'selected' if args.get('status') == 'Scheduled' }}>Scheduled</option></select></div>
+  <div><label>Priority</label><select name="priority"><option value="">Any</option>{% for p in TASK_PRIORITIES %}<option {{ 'selected' if args.get('priority') == p }}>{{ p }}</option>{% endfor %}</select></div>
+  <div><label>Category</label><select name="category_id"><option value="">Any</option>{% for c in active_categories() %}<option value="{{ c.id }}" {{ 'selected' if args.get('category_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div><label>Meeting type</label><select name="meeting_type"><option value="">Any</option>{% for t in MEETING_TYPES %}<option {{ 'selected' if args.get('meeting_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label>Participant</label><select name="participant_id"><option value="">Anyone</option>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if args.get('participant_id') == p.id|string }}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div><label>From</label><input type="date" name="date_from" value="{{ args.get('date_from', '') }}"></div><div><label>To</label><input type="date" name="date_to" value="{{ args.get('date_to', '') }}"></div>
+  <div style="flex:0"><button class="btn" type="submit">Search</button></div>
+</form>
+{% if results is none %}<div class="card">{{ empty('🔍', 'Search your workspace', 'Only your own meetings and data are searched.') }}</div>
+{% elif total == 0 %}<div class="card">{{ empty('🤷', 'No results', 'Try fewer filters or different words.') }}</div>
+{% else %}<p class="muted small">{{ total }} result(s)</p>
+  <div class="stack">
+  {% if results.meetings %}<div class="card"><h2>Meetings</h2><ul class="plain">{% for r in results.meetings %}<li><a class="title" href="{{ url_for('meetings.detail', meeting_id=r.meeting.id) }}">{{ r.meeting.title }}</a> {{ badge(r.meeting.status) }} <span class="xs muted">{{ r.meeting.meeting_date|d }}</span><div class="small muted">{{ r.snippet }}</div></li>{% endfor %}</ul></div>{% endif %}
+  {% if results.transcripts %}<div class="card"><h2>Transcripts</h2><ul class="plain">{% for r in results.transcripts %}<li><a class="title" href="{{ url_for('transcription.view', meeting_id=r.meeting.id, q=q) }}">{{ r.meeting.title }}</a><div class="small muted">{{ r.snippet }}</div></li>{% endfor %}</ul></div>{% endif %}
+  {% if results.decisions %}<div class="card"><h2>Decisions</h2><ul class="plain">{% for r in results.decisions %}<li>{{ r.decision.text }}<div class="xs muted">in <a href="{{ url_for('meetings.detail', meeting_id=r.meeting.id) }}">{{ r.meeting.title }}</a></div></li>{% endfor %}</ul></div>{% endif %}
+  {% if results.tasks %}<div class="card"><h2>Tasks</h2><ul class="plain">{% for r in results.tasks %}<li><a href="{{ url_for('tasks.detail', task_id=r.task.id) }}">{{ r.task.description }}</a> {{ badge(r.task.status) }} {{ badge(r.task.priority) }}<div class="xs muted">{{ r.task.assignee_name }} · {{ r.meeting.title }}</div></li>{% endfor %}</ul></div>{% endif %}
+  {% if results.participants %}<div class="card"><h2>Participants</h2><ul class="plain">{% for r in results.participants %}<li><a href="{{ url_for('participants.detail', participant_id=r.participant.id) }}">{{ r.participant.name }}</a> <span class="xs muted">{{ r.participant.email or '' }}</span></li>{% endfor %}</ul></div>{% endif %}
+  {% if results.minutes %}<div class="card"><h2>Minutes</h2><ul class="plain">{% for r in results.minutes %}<li><a href="{{ url_for('minutes.edit', meeting_id=r.meeting.id) }}">{{ r.meeting.title }}</a><div class="small muted">{{ r.snippet }}</div></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

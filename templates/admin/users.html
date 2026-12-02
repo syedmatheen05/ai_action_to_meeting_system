@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, pagination %}
+{% block title %}Users{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}Users{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+{% if reset_link %}<div class="notice ok"><b>Password reset link for {{ reset_link[0] }}</b> (valid {{ config.RESET_TOKEN_HOURS }} hours, single use). Share it securely:<br><input id="rl" readonly value="{{ reset_link[1] }}"><button class="btn sm mt" type="button" data-copy="rl">Copy</button></div>{% endif %}
+<form class="searchbar mb" method="get"><input name="q" value="{{ q }}" placeholder="Search name or email"><button class="btn secondary" type="submit">Search</button></form>
+<div class="card flat"><div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Meetings</th><th>Last sign-in</th><th></th></tr></thead><tbody>
+{% for u in page.items %}<tr><td><div class="title">{{ u.name }}</div><div class="xs muted">{{ u.email }}</div></td>
+  <td><form class="inline" method="post" action="{{ url_for('admin.set_role', user_id=u.id) }}">{{ csrf() }}<select name="role" data-autosubmit {{ 'disabled' if u.id == current_user.id }} aria-label="Role">{% for r in roles %}<option {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}</select></form></td>
+  <td>{{ badge('Completed', 'Active') if u.is_active else badge('Cancelled', 'Deactivated') }} {% if not u.email_verified %}<span class="tag">unverified</span>{% endif %}</td>
+  <td>{{ counts.get(u.id, 0) }}</td><td class="small muted">{{ u.last_login_at|audit }}</td>
+  <td class="right nowrap">{% if u.id != current_user.id %}<form class="inline" method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}" data-confirm="{{ 'Deactivate' if u.is_active else 'Activate' }} {{ u.email }}?">{{ csrf() }}<button class="btn {{ 'danger' if u.is_active else 'secondary' }} sm" type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}
+    <form class="inline" method="post" action="{{ url_for('admin.reset_link', user_id=u.id) }}" data-confirm="Create a password reset link for {{ u.email }}?">{{ csrf() }}<button class="btn ghost sm" type="submit">Reset link</button></form></td></tr>{% endfor %}
+</tbody></table></div></div>{{ pagination(page) }}
+{% endblock %}

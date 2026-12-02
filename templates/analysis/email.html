@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Follow-up email{% endblock %}{% block eyebrow %}AI draft{% endblock %}{% block heading %}Follow-up email · {{ meeting.title }}{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('meetings.detail', meeting_id=meeting.id) }}">← Meeting</a>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:820px"><p class="ai-note">AI-generated draft. Review names, dates and commitments before sending. Nothing has been sent.</p>
+<textarea id="draft" rows="18" aria-label="Email draft">{{ draft }}</textarea>
+<div class="row mt"><button class="btn" type="button" data-copy="draft">Copy to clipboard</button>
+{% if emails %}<span class="small muted">Participants with email: {{ emails|join(', ') }}</span>{% endif %}</div></div>
+{% endblock %}

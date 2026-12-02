@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, empty, post_btn %}
+{% block title %}{{ person.name }}{% endblock %}{% block eyebrow %}Participant{% endblock %}{% block heading %}{{ person.name }}{% endblock %}
+{% block actions %}{{ post_btn(url_for('participants.delete', participant_id=person.id), 'Delete', 'danger sm', 'Delete this participant? Their tasks keep the name.') }}{% endblock %}
+{% block content %}
+<div class="split"><div class="stack">
+  <div class="card flat"><div class="card-head" style="padding:16px 16px 0"><h2>Assigned tasks</h2></div>{% if tasks %}<table><thead><tr><th>Task</th><th>Deadline</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    {% for t in tasks %}<tr><td><a href="{{ url_for('tasks.detail', task_id=t.id) }}">{{ t.description }}</a></td><td>{{ t.deadline|d if t.deadline else '—' }}{% if t.is_overdue %} {{ badge('Overdue') }}{% endif %}</td><td>{{ badge(t.priority) }}</td><td>{{ badge(t.status) }}</td></tr>{% endfor %}</tbody></table>{% else %}{{ empty('✅', 'No tasks assigned', '') }}{% endif %}</div>
+  <div class="card flat"><div class="card-head" style="padding:16px 16px 0"><h2>Meeting history</h2></div>{% if meetings %}<table><tbody>{% for m in meetings %}<tr><td><a href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a></td><td class="muted">{{ m.meeting_date|d }}</td></tr>{% endfor %}</tbody></table>{% else %}{{ empty('🗂️', 'No meetings yet', '') }}{% endif %}</div>
+</div>
+<div class="card"><h2>Details</h2><form method="post" action="{{ url_for('participants.update', participant_id=person.id) }}" data-guard>{{ csrf() }}
+  <label for="name">Name</label><input id="name" name="name" value="{{ person.name }}" required maxlength="150"><label for="email">Email</label><input id="email" name="email" type="email" value="{{ person.email or '' }}">
+  <button class="btn mt" type="submit">Save</button></form></div></div>
+{% endblock %}

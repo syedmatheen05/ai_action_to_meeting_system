@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, empty, pagination, badge %}
+{% block title %}Notifications{% endblock %}{% block eyebrow %}Inbox{% endblock %}{% block heading %}Notifications{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('notifications.index', filter='' if filter else 'unread') }}">{{ 'Show all' if filter else 'Unread only' }}</a>
+<form class="inline" method="post" action="{{ url_for('notifications.mark_all_read') }}">{{ csrf() }}<button class="btn sm" type="submit">Mark all as read</button></form>{% endblock %}
+{% block content %}
+<div class="card flat">{% if page.items %}<ul class="plain">{% for n in page.items %}<li class="row between" style="padding:14px 18px;{{ 'background:#0d1322' if not n.is_read }}">
+  <div><div>{% if not n.is_read %}<span class="dot" style="background:var(--accent2)"></span>{% endif %}<b>{{ n.title }}</b> <span class="tag">{{ n.kind.replace('_', ' ') }}</span></div>
+    {% if n.message %}<div class="small muted">{{ n.message }}</div>{% endif %}<div class="xs dim">{{ n.created_at|audit }}{% if n.email_status == 'sent' %} · emailed{% elif n.email_status == 'failed' %} · email failed{% endif %}</div></div>
+  <div class="row">{% if n.link %}<form class="inline" method="post" action="{{ url_for('notifications.mark_read', notification_id=n.id) }}">{{ csrf() }}<input type="hidden" name="open" value="1"><button class="btn secondary sm" type="submit">Open</button></form>{% endif %}
+    {% if not n.is_read %}<form class="inline" method="post" action="{{ url_for('notifications.mark_read', notification_id=n.id) }}">{{ csrf() }}<button class="btn ghost sm" type="submit">Mark read</button></form>{% endif %}</div></li>{% endfor %}</ul>
+{% else %}{{ empty('🔔', 'You are all caught up', 'Reminders and assignment alerts appear here.') }}{% endif %}</div>
+{{ pagination(page) }}
+<p class="small muted mt">Tune what you receive in <a href="{{ url_for('auth.settings') }}">Settings</a>.</p>
+{% endblock %}

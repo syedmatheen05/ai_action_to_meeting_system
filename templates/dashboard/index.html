@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, chart, empty %}
+{% block title %}Dashboard{% endblock %}{% block eyebrow %}Overview{% endblock %}{% block heading %}Welcome back, {{ current_user.name.split()[0] }}{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('meetings.new') }}">+ New meeting</a>{% endblock %}
+{% block content %}
+{% set s = data.stats %}{% set t = s.totals %}
+<div class="grid g4">
+  <div class="stat"><div class="label">Total meetings</div><div class="value">{{ t.meetings }}</div><div class="hint">{{ t.meetings_this_month }} this month</div></div>
+  <div class="stat info"><div class="label">Total action items</div><div class="value">{{ t.tasks }}</div><div class="hint">across all meetings</div></div>
+  <div class="stat ok"><div class="label">Completion</div><div class="value">{{ t.completion_pct }}%</div><div class="progress mt"><span style="width:{{ t.completion_pct }}%"></span></div></div>
+  <div class="stat bad"><div class="label">Overdue</div><div class="value">{{ t.overdue }}</div><div class="hint"><a href="{{ url_for('tasks.index', overdue=1) }}">View overdue tasks</a></div></div>
+</div>
+<div class="grid g3 mt">
+  <div class="stat warn"><div class="label">Pending</div><div class="value">{{ t.pending }}</div></div>
+  <div class="stat info"><div class="label">In progress</div><div class="value">{{ t.in_progress }}</div></div>
+  <div class="stat ok"><div class="label">Completed</div><div class="value">{{ t.completed }}</div></div>
+</div>
+
+<div class="split mt">
+  <div class="card"><div class="card-head"><h2>Meetings per month</h2><a class="small" href="{{ url_for('analytics.index') }}">Full analytics →</a></div>{{ chart(s.meetings_by_month, 'bar', 'Meetings') }}</div>
+  <div class="card"><h2>Tasks by status</h2>{{ chart(s.by_status, 'doughnut', 'Tasks') }}</div>
+</div>
+
+<div class="grid g2 mt">
+  <div class="card"><div class="card-head"><h2>Upcoming meetings</h2><a class="small" href="{{ url_for('calendar.index') }}">Calendar →</a></div>
+    {% if data.upcoming %}<ul class="plain">{% for m in data.upcoming %}<li class="row between"><div><a class="title" href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a><div class="xs muted">{{ m.meeting_date|dt }}{% if m.location %} · {{ m.location }}{% endif %}</div></div>{{ badge('Scheduled') }}</li>{% endfor %}</ul>
+    {% else %}{% call empty('📅', 'No upcoming meetings', 'Schedule one to see it here.') %}<a class="btn sm mt" href="{{ url_for('meetings.new', mode='schedule') }}">Schedule a meeting</a>{% endcall %}{% endif %}</div>
+  <div class="card"><div class="card-head"><h2>Upcoming deadlines</h2><a class="small" href="{{ url_for('tasks.index', sort='deadline') }}">All tasks →</a></div>
+    {% if data.deadlines %}<ul class="plain">{% for task in data.deadlines %}<li class="row between"><div><a href="{{ url_for('tasks.detail', task_id=task.id) }}">{{ task.description[:80] }}</a><div class="xs muted">{{ task.assignee_name }} · due {{ task.deadline|d }}</div></div>{% if task.is_overdue %}{{ badge('Overdue') }}{% else %}{{ badge(task.priority) }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}{{ empty('✅', 'Nothing due', 'Tasks with deadlines appear here.') }}{% endif %}</div>
+</div>
+
+<div class="grid g2 mt">
+  <div class="card"><h2>Task completion trend</h2>{{ chart(s.completed_per_week, 'line', 'Completed per week') }}</div>
+  <div class="card"><h2>Recent meetings</h2>
+    {% if data.recent %}<ul class="plain">{% for m in data.recent %}<li class="row between"><a href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a><span class="xs muted">{{ m.meeting_date|d }}</span></li>{% endfor %}</ul>
+    {% else %}{{ empty('🎙️', 'No meetings yet', 'Upload a recording or paste a transcript to begin.') }}{% endif %}
+    <hr><h3>Recent activity</h3>
+    {% if data.activity %}<ul class="plain timeline">{% for a in data.activity %}<li class="xs"><b>{{ a.action.replace('.', ' · ') }}</b> <span class="muted">{{ a.details or '' }}</span> <span class="dim">{{ a.created_at|audit }}</span></li>{% endfor %}</ul>{% else %}<p class="muted small">No activity yet.</p>{% endif %}</div>
+</div>
+{% endblock %}

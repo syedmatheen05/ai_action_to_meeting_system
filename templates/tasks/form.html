@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% set editing = task is not none %}
+{% block title %}{{ 'Edit task' if editing else 'New task' }}{% endblock %}{% block heading %}{{ 'Edit task' if editing else 'New task' }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px"><form method="post" data-guard>{{ csrf() }}
+  {% if not editing %}<label for="meeting_id" style="margin-top:0">Meeting</label><select id="meeting_id" name="meeting_id" required><option value="">Choose…</option>{% for m in meetings %}<option value="{{ m.id }}" {{ 'selected' if values.meeting_id|string == m.id|string }}>{{ m.title }} ({{ m.meeting_date|d }})</option>{% endfor %}</select>
+  {% else %}<p class="small muted">Meeting: <a href="{{ url_for('meetings.detail', meeting_id=task.meeting_id) }}">{{ task.meeting.title }}</a></p>{% endif %}
+  <label for="description">Task</label><input id="description" name="description" value="{{ values.description }}" required maxlength="700">
+  <label for="details">Details</label><textarea id="details" name="details" rows="3" maxlength="4000">{{ values.details }}</textarea>
+  <div class="field-row">
+    <div><label for="assignee_name">Assignee</label><input id="assignee_name" name="assignee_name" value="{{ values.assignee_name }}" list="people" placeholder="Unassigned" maxlength="150">
+      <datalist id="people">{% for p in participants %}<option value="{{ p.name }}">{% endfor %}</datalist></div>
+    <div><label for="deadline">Deadline</label><input id="deadline" type="date" name="deadline" value="{{ values.deadline }}"></div>
+  </div>
+  <div class="field-row">
+    <div><label for="priority">Priority</label><select id="priority" name="priority">{% for p in TASK_PRIORITIES %}<option {{ 'selected' if values.priority == p }}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label for="status">Status</label><select id="status" name="status">{% for s in TASK_STATUSES %}<option {{ 'selected' if values.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label for="category">Category</label><input id="category" name="category" value="{{ values.category }}" list="cats" maxlength="60"><datalist id="cats">{% for c in TASK_CATEGORIES %}<option value="{{ c }}">{% endfor %}</datalist></div>
+  </div>
+  <div class="row mt"><button class="btn" type="submit">{{ 'Save changes' if editing else 'Create task' }}</button><a class="btn ghost" href="{{ url_for('tasks.detail', task_id=task.id) if editing else url_for('tasks.index') }}">Cancel</a></div>
+</form></div>
+{% endblock %}

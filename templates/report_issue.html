@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Report an issue{% endblock %}{% block heading %}Report an issue{% endblock %}
+{% block content %}<div class="card" style="max-width:640px"><form method="post" data-guard>{{ csrf() }}
+<label for="subject">Subject</label><input id="subject" name="subject" required maxlength="150">
+<label for="description">What happened?</label><textarea id="description" name="description" rows="7" required maxlength="4000"></textarea>
+<button class="btn mt" type="submit">Send report</button></form></div>{% endblock %}

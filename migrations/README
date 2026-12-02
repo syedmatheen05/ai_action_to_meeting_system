@@ -1,0 +1,3 @@
+Single-database Flask-Migrate configuration.
+  flask --app run db upgrade      # apply migrations to an empty database
+  flask --app run db migrate -m "describe change"   # generate a migration after changing models

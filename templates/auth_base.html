@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sign in{% endblock %} · NEXUS AI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}"></head>
+<body><div class="auth-wrap"><div class="auth-card">
+  <div class="logo">NEXUS<small>MEETING TO ACTION</small></div>
+  <div class="flashes" role="status">{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="toast {{ category if category in ('error', 'info') else '' }}">{{ message }}</div>{% endfor %}{% endwith %}</div>
+  {% block content %}{% endblock %}
+</div></div><script src="{{ url_for('static', filename='js/nexus.js') }}"></script></body></html>

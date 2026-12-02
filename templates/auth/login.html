@@ -1,0 +1,11 @@
+{% extends "auth_base.html" %}{% from "_macros.html" import csrf %}
+{% block content %}
+<h2>Welcome back</h2><p class="muted small">Sign in to turn meetings into action.</p>
+<form method="post" data-guard>{{ csrf() }}<input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label for="email">Email</label><input id="email" name="email" type="email" value="{{ email }}" required autofocus autocomplete="username">
+  <label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password">
+  <label class="check"><input type="checkbox" name="remember"> Keep me signed in</label>
+  <button class="btn full mt" type="submit" data-busy="Signing in…">Sign in</button>
+</form>
+<p class="small muted mt"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a> · <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+{% endblock %}

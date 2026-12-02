@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge %}
+{% block title %}Minutes · {{ meeting.title }}{% endblock %}{% block eyebrow %}Minutes of meeting{% endblock %}{% block heading %}{{ meeting.title }}{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('meetings.detail', meeting_id=meeting.id) }}">← Meeting</a><a class="btn sm" href="{{ url_for('minutes.pdf', meeting_id=meeting.id) }}">Download PDF</a>{% endblock %}
+{% block content %}
+<div class="split">
+<form method="post" data-guard>{{ csrf() }}<div class="card">
+  {% if minutes.generated_from_data %}<p class="ai-note">Draft built from the meeting's analysis. Review and edit before sharing.</p>{% endif %}
+  {% for key, label in fields %}<label for="{{ key }}" {{ 'style=margin-top:0' if loop.first }}>{{ label }}</label><textarea id="{{ key }}" name="{{ key }}" rows="{{ 6 if key in ('discussion',) else 4 }}">{{ minutes|attr(key) }}</textarea>{% endfor %}
+  <button class="btn mt" type="submit">Save minutes</button></div></form>
+<div class="stack">
+  <div class="card"><h2>Header (from meeting)</h2><dl class="kv"><dt>Date</dt><dd>{{ meeting.meeting_date|dt }}</dd><dt>Duration</dt><dd>{{ (meeting.duration_minutes ~ ' min') if meeting.duration_minutes else 'Not recorded' }}</dd><dt>Location</dt><dd>{{ meeting.location or meeting.meeting_link or 'Not recorded' }}</dd><dt>Participants</dt><dd>{{ meeting.participants|map(attribute='name')|join(', ') or 'Not recorded' }}</dd></dl>
+    <p class="help">Edit these on the meeting's Edit page.</p></div>
+  <div class="card"><h2>Action items (included automatically)</h2>{% if meeting.tasks %}<ul class="plain small">{% for t in meeting.tasks if t.status != 'Cancelled' %}<li>{{ t.description }}<div class="xs muted">{{ t.assignee_name }} · {{ t.deadline|d if t.deadline else 'no deadline' }}</div></li>{% endfor %}</ul>{% else %}<p class="muted small">No action items.</p>{% endif %}</div>
+  <div class="card"><h2>Rebuild</h2><p class="small muted">Replace the text above with a fresh draft from the current analysis. Your edits will be lost.</p>
+    <form method="post" action="{{ url_for('minutes.regenerate', meeting_id=meeting.id) }}" data-confirm="Replace the minutes with a new draft? Your edits will be lost.">{{ csrf() }}<button class="btn secondary sm" type="submit">Rebuild from meeting data</button></form></div>
+</div></div>
+{% endblock %}

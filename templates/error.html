@@ -1,17 +1,6 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>NEXUS · {{ code }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
-</head>
-<body class="auth">
-  <div class="authcard errorcard">
-    <div class="logo"><span class="mark">✦</span> NEXUS<small>MEETING INTELLIGENCE</small></div>
-    <p class="code">{{ code }}</p>
-    <h1>{{ message }}</h1>
-    <p class="link"><a href="{{ url_for('home') }}">← Back to NEXUS</a></p>
-  </div>
-</body>
-</html>
+{% extends "auth_base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<h2>{{ code }}</h2><p class="muted">{{ message }}</p>
+<div class="row mt"><a class="btn" href="{{ url_for('main.index') }}">Back to dashboard</a></div>
+{% endblock %}

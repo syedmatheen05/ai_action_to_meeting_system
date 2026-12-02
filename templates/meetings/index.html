@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, empty, pagination %}
+{% block title %}Meetings{% endblock %}{% block eyebrow %}History{% endblock %}{% block heading %}{{ 'Archived meetings' if args.get('archived') == '1' else 'Meetings' }}{% endblock %}
+{% block actions %}<a class="btn secondary" href="{{ url_for('meetings.index', archived=0 if args.get('archived') == '1' else 1) }}">{{ 'Active meetings' if args.get('archived') == '1' else 'Archive' }}</a><a class="btn" href="{{ url_for('meetings.new') }}">+ New meeting</a>{% endblock %}
+{% block content %}
+<form class="filters compact" method="get"><input type="hidden" name="archived" value="{{ args.get('archived', '') }}">
+  <div style="flex:2"><label>Search</label><input name="q" value="{{ args.get('q', '') }}" placeholder="Title, description, summary, tag"></div>
+  <div><label>Status</label><select name="status" data-autosubmit><option value="">All</option>{% for s in MEETING_STATUSES %}<option {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Category</label><select name="category_id" data-autosubmit><option value="">All</option>{% for c in active_categories() %}<option value="{{ c.id }}" {{ 'selected' if args.get('category_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div><label>Type</label><select name="meeting_type" data-autosubmit><option value="">All</option>{% for t in MEETING_TYPES %}<option {{ 'selected' if args.get('meeting_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label>From</label><input type="date" name="date_from" value="{{ args.get('date_from', '') }}"></div>
+  <div><label>To</label><input type="date" name="date_to" value="{{ args.get('date_to', '') }}"></div>
+  <div style="flex:0"><button class="btn secondary" type="submit">Filter</button></div>
+</form>
+<div class="card flat"><div class="table-wrap">
+{% if page.items %}<table><thead><tr><th>Meeting</th><th>Date</th><th>Category</th><th>Status</th><th>Tasks</th><th>AI</th></tr></thead><tbody>
+{% for m in page.items %}<tr>
+  <td><a class="title" href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a><div class="xs muted">{{ m.meeting_type }}{% for tag in m.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}</div></td>
+  <td class="nowrap">{{ m.meeting_date|dt }}</td>
+  <td>{% if m.category %}<span class="dot" style="background:{{ m.category.color }}"></span>{{ m.category.name }}{% else %}<span class="dim">—</span>{% endif %}</td>
+  <td>{{ badge(m.status or 'Completed') }}</td>
+  <td>{{ m.tasks|length }}</td>
+  <td>{% if m.ai_status in ('completed', 'failed', 'transcribing', 'analyzing') %}{{ badge(m.ai_status) }}{% else %}<span class="dim">—</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}{% call empty('🗂️', 'No meetings found', 'Try different filters, or create your first meeting.') %}<a class="btn mt" href="{{ url_for('meetings.new') }}">Create a meeting</a>{% endcall %}{% endif %}
+</div></div>
+{{ pagination(page) }}
+{% endblock %}

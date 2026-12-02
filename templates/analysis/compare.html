@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, empty %}
+{% block title %}Compare meetings{% endblock %}{% block eyebrow %}Intelligence{% endblock %}{% block heading %}Compare meetings{% endblock %}
+{% block content %}
+{% if meetings|length < 2 %}<div class="card">{{ empty('⚖️', 'You need two analyzed meetings', 'Analyze at least two meetings to compare them.') }}</div>
+{% else %}
+<div class="card"><form method="post" class="filters" data-guard data-overlay="Comparing meetings…">{{ csrf() }}
+  <div><label>Meeting A</label><select name="a">{% for m in meetings %}<option value="{{ m.id }}" {{ 'selected' if first and first.id == m.id }}>{{ m.title }} ({{ m.meeting_date|d }})</option>{% endfor %}</select></div>
+  <div><label>Meeting B</label><select name="b">{% for m in meetings %}<option value="{{ m.id }}" {{ 'selected' if second and second.id == m.id }}>{{ m.title }} ({{ m.meeting_date|d }})</option>{% endfor %}</select></div>
+  <div style="flex:0"><button class="btn" type="submit">Compare</button></div></form></div>
+{% if result %}<div class="card mt"><h2>{{ first.title }} vs {{ second.title }}</h2><p style="white-space:pre-wrap">{{ result }}</p><div class="ai-note">AI-generated comparison from stored summaries, decisions and tasks.</div></div>{% endif %}
+{% endif %}
+{% endblock %}

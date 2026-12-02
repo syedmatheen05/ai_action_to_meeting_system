@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}System overview{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="grid g4">
+  <div class="stat"><div class="label">Users</div><div class="value">{{ stats.users }}</div><div class="hint">{{ stats.active_users }} active · {{ stats.admins }} admin(s)</div></div>
+  <div class="stat info"><div class="label">Meetings</div><div class="value">{{ stats.meetings }}</div><div class="hint">{{ stats.tasks }} tasks</div></div>
+  <div class="stat warn"><div class="label">Open issues</div><div class="value">{{ stats.open_issues }}</div><div class="hint"><a href="{{ url_for('admin.issues') }}">Manage</a></div></div>
+  <div class="stat {{ 'bad' if stats.ai_failed_24h else 'ok' }}"><div class="label">AI failures (24h)</div><div class="value">{{ stats.ai_failed_24h }}</div><div class="hint">{{ stats.ai_failed }} of {{ stats.ai_total }} total ({{ stats.ai_failure_rate }}%)</div></div>
+</div>
+<div class="grid g3 mt"><div class="stat"><div class="label">Documents</div><div class="value">{{ stats.documents }}</div><div class="hint">{{ stats.storage_mb }} MB stored</div></div>
+  <div class="stat"><div class="label">Events (24h)</div><div class="value">{{ stats.events_24h }}</div></div>
+  <div class="stat"><div class="label">Email</div><div class="value" style="font-size:18px">{{ 'Configured' if mail_ready else 'Not configured' }}</div></div></div>
+<div class="card mt"><h2>Recent activity</h2><ul class="plain timeline">{% for a in recent %}<li class="small"><b>{{ a.action }}</b> {{ a.details or '' }} <span class="muted">· {{ a.user.email if a.user else 'system' }}</span> <span class="dim">{{ a.created_at|audit }}</span></li>{% else %}<li class="muted">No activity yet.</li>{% endfor %}</ul></div>
+{% endblock %}

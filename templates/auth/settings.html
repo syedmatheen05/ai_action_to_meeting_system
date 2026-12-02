@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Settings{% endblock %}{% block heading %}Settings{% endblock %}
+{% block content %}
+{% if not mail_ready %}<div class="notice warn">Email is not configured on this server. In-app notifications work; email options below have no effect until MAIL_* is set in .env.</div>{% endif %}
+<div class="grid g2">
+<div class="card"><h2>Notifications</h2>
+  <form method="post" data-guard>{{ csrf() }}
+    <label class="check"><input type="checkbox" name="email_notifications" {{ 'checked' if prefs.email_notifications }}> Send me emails</label>
+    <label class="check"><input type="checkbox" name="notify_meeting_reminders" {{ 'checked' if prefs.notify_meeting_reminders }}> Upcoming meeting reminders</label>
+    <label class="check"><input type="checkbox" name="notify_task_deadlines" {{ 'checked' if prefs.notify_task_deadlines }}> Task deadline and overdue reminders</label>
+    <label class="check"><input type="checkbox" name="notify_task_assignments" {{ 'checked' if prefs.notify_task_assignments }}> New task assignments</label>
+    <label class="check"><input type="checkbox" name="notify_meeting_completed" {{ 'checked' if prefs.notify_meeting_completed }}> Meeting completed / analysis ready</label>
+    <div class="field-row"><div><label for="reminder_minutes">Remind me before a meeting (minutes)</label><input id="reminder_minutes" type="number" name="reminder_minutes" min="5" max="2880" value="{{ prefs.reminder_minutes }}"></div>
+    <div><label for="deadline_reminder_hours">Remind me before a deadline (hours)</label><input id="deadline_reminder_hours" type="number" name="deadline_reminder_hours" min="1" max="168" value="{{ prefs.deadline_reminder_hours }}"></div></div>
+    <button class="btn mt" type="submit">Save settings</button></form></div>
+<div class="card"><h2>Sessions</h2><p class="muted small">Signed in on a shared or lost device? Sign out everywhere else.</p>
+  <form method="post" data-confirm="Sign out of all other devices?">{{ csrf() }}<input type="hidden" name="action" value="logout_others"><button class="btn secondary" type="submit">Sign out other devices</button></form></div>
+</div>
+{% endblock %}

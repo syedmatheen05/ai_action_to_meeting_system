@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, pagination %}
+{% block title %}All meetings{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}Meetings (all users){% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="notice small">Administrators see meeting metadata only. Transcripts and summaries remain private to their owners.</div>
+<form class="searchbar mb" method="get"><input name="q" value="{{ q }}" placeholder="Search by title"><button class="btn secondary" type="submit">Search</button></form>
+<div class="card flat"><div class="table-wrap"><table><thead><tr><th>Title</th><th>Owner</th><th>Date</th><th>Status</th><th>AI</th><th>Tasks</th></tr></thead><tbody>
+{% for m in page.items %}<tr><td>{{ m.title }}</td><td class="small">{{ m.owner.email }}</td><td class="small">{{ m.meeting_date|dt }}</td><td>{{ badge(m.status or 'Completed') }}</td><td>{{ badge(m.ai_status) if m.ai_status in ('completed', 'failed', 'transcribing', 'analyzing') else '—' }}</td><td>{{ m.tasks|length }}</td></tr>{% endfor %}
+</tbody></table></div></div>{{ pagination(page) }}
+{% endblock %}

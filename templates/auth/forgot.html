@@ -1,0 +1,8 @@
+{% extends "auth_base.html" %}{% from "_macros.html" import csrf %}{% block title %}Forgot password{% endblock %}
+{% block content %}
+<h2>Reset your password</h2><p class="muted small">Enter your account email and we will send a reset link.</p>
+{% if not mail_ready %}<div class="notice warn small">Email is not configured on this server, so reset links cannot be sent. Ask an administrator to reset your password.</div>{% endif %}
+<form method="post" data-guard>{{ csrf() }}<label for="email">Email</label><input id="email" name="email" type="email" required autofocus>
+<button class="btn full mt" type="submit" {% if not mail_ready %}disabled{% endif %}>Send reset link</button></form>
+<p class="small muted mt"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endblock %}

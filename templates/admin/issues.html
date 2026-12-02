@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, pagination, empty %}
+{% block title %}Issues{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}Reported issues{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="row mb"><a class="btn {{ 'sm' if not status else 'secondary sm' }}" href="{{ url_for('admin.issues') }}">All</a>{% for s in statuses %}<a class="btn {{ 'sm' if status == s else 'secondary sm' }}" href="{{ url_for('admin.issues', status=s) }}">{{ s }}</a>{% endfor %}</div>
+{% if page.items %}<div class="stack">{% for i in page.items %}<div class="card"><div class="row between"><h3>{{ i.subject }}</h3>{{ badge(i.status) }}</div><p class="xs muted">{{ i.user.email if i.user else 'deleted user' }} · {{ i.created_at|audit }}</p><p style="white-space:pre-wrap">{{ i.description }}</p>
+  <form method="post" class="row" style="align-items:flex-end">{{ csrf() }}<input type="hidden" name="id" value="{{ i.id }}"><div><label>Status</label><select name="status">{% for s in statuses %}<option {{ 'selected' if i.status == s }}>{{ s }}</option>{% endfor %}</select></div><div class="grow"><label>Note to the reporter / internal</label><input name="admin_note" value="{{ i.admin_note or '' }}" maxlength="2000"></div><button class="btn sm" type="submit">Update</button></form></div>{% endfor %}</div>
+{% else %}<div class="card">{{ empty('📭', 'No issues', 'User-reported issues appear here.') }}</div>{% endif %}{{ pagination(page) }}
+{% endblock %}

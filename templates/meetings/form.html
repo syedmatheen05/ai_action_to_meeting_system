@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% set editing = meeting is not none %}
+{% block title %}{{ 'Edit meeting' if editing else 'New meeting' }}{% endblock %}{% block eyebrow %}{{ 'Update details' if editing else 'Capture' }}{% endblock %}
+{% block heading %}{{ 'Edit meeting' if editing else 'New meeting' }}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" data-guard data-overlay="Saving your meeting…">
+  {{ csrf() }}{% if token %}<input type="hidden" name="form_token" value="{{ token }}">{% endif %}
+  <div class="split">
+    <div class="stack">
+      <div class="card"><h2>Details</h2>
+        <label for="title">Title</label><input id="title" name="title" value="{{ values.title }}" maxlength="200" {{ 'required' if editing }} placeholder="{{ 'Leave empty to let AI suggest a title' if not editing }}">
+        <label for="description">Description / agenda</label><textarea id="description" name="description" rows="3" maxlength="4000">{{ values.description }}</textarea>
+        <div class="field-row">
+          <div><label for="meeting_date">Date &amp; time</label><input id="meeting_date" type="datetime-local" name="meeting_date" value="{{ values.meeting_date }}"></div>
+          <div><label for="duration_minutes">Duration (minutes)</label><input id="duration_minutes" type="number" min="0" max="1440" name="duration_minutes" value="{{ values.duration_minutes }}"></div>
+          <div><label for="status">Status</label><select id="status" name="status">{% for s in MEETING_STATUSES %}<option {{ 'selected' if values.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field-row">
+          <div><label for="meeting_type">Type</label><select id="meeting_type" name="meeting_type">{% for t in MEETING_TYPES %}<option {{ 'selected' if values.meeting_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+          <div><label for="category_id">Category</label><select id="category_id" name="category_id"><option value="">None (AI may suggest)</option>{% for c in active_categories() %}<option value="{{ c.id }}" {{ 'selected' if values.category_id|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field-row">
+          <div><label for="location">Location</label><input id="location" name="location" value="{{ values.location }}" maxlength="255"></div>
+          <div><label for="meeting_link">Meeting link</label><input id="meeting_link" type="url" name="meeting_link" value="{{ values.meeting_link }}" placeholder="https://"></div>
+        </div>
+        <label for="tags">Tags</label><input id="tags" name="tags" value="{{ values.tags }}" placeholder="comma, separated">
+        <label for="participants">{{ 'Add participants' if editing else 'Participants' }}</label><textarea id="participants" name="participants" rows="3" placeholder="One per line: Name, email@example.com">{{ values.participants }}</textarea>
+        <div class="help">Email is optional. Participants can be assigned tasks.</div>
+      </div>
+    </div>
+    {% if not editing %}
+    <div class="stack">
+      <div class="card"><h2>Recording</h2><p class="muted small">Upload audio to transcribe with Gemini ({{ 'mp3, wav, m4a, aac, ogg, flac, aiff, webm, mp4' }}; up to {{ config.MAX_AUDIO_MB }} MB).</p>
+        <div class="dropzone" data-dropzone><input type="file" name="audio" accept="audio/*,.m4a,.mp4,.webm"><div class="small mt" data-filename>No file chosen</div></div></div>
+      <div class="card"><h2>Or paste a transcript</h2>
+        <textarea name="transcript" rows="9" placeholder="Paste the meeting transcript here. If you also upload audio, this text is used for analysis.">{{ values.transcript }}</textarea></div>
+      <div class="notice small">Leave both empty to just schedule the meeting. AI results are suggestions - review owners and deadlines before relying on them.</div>
+      <button class="btn full" type="submit" data-busy="Saving…">Save meeting</button>
+    </div>
+    {% else %}
+    <div class="stack"><div class="card"><h2>Save</h2><p class="muted small">Changes to title, date, status and category apply immediately.</p>
+      <button class="btn full" type="submit" data-busy="Saving…">Save changes</button>
+      <a class="btn ghost full mt" href="{{ url_for('meetings.detail', meeting_id=meeting.id) }}">Cancel</a></div></div>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

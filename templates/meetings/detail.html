@@ -1,0 +1,145 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, empty, post_btn %}
+{% set rec = meeting.summary_record %}
+{% block title %}{{ meeting.title }}{% endblock %}{% block eyebrow %}{{ meeting.meeting_type }} · {{ meeting.meeting_date|dt }}{% endblock %}{% block heading %}{{ meeting.title }}{% endblock %}
+{% block actions %}
+  <a class="btn secondary sm" href="{{ url_for('meetings.edit', meeting_id=meeting.id) }}">Edit</a>
+  <a class="btn secondary sm" href="{{ url_for('minutes.edit', meeting_id=meeting.id) }}">Minutes</a>
+  {{ post_btn(url_for('meetings.archive', meeting_id=meeting.id), 'Unarchive' if meeting.is_archived else 'Archive', 'secondary sm') }}
+  {{ post_btn(url_for('meetings.delete', meeting_id=meeting.id), 'Delete', 'danger sm', 'Delete this meeting, its tasks, transcripts and files? This cannot be undone.') }}
+{% endblock %}
+{% block content %}
+{% if busy %}
+<div class="notice" data-status-url="{{ url_for('meetings.status_json', meeting_id=meeting.id) }}"><span class="spinner sm"></span><b data-status-label>{{ 'Transcribing the recording…' if meeting.ai_status == 'transcribing' else 'Analyzing the meeting…' }}</b>
+  <span class="muted small"> This page updates automatically. You can leave and come back; your data is saved.</span></div>
+{% elif meeting.ai_status == 'failed' %}
+<div class="notice error"><b>The last AI step failed.</b> {{ meeting.ai_error or 'Please try again.' }}
+  <div class="row mt">
+    {% if meeting.has_transcript %}<form class="inline" method="post" action="{{ url_for('analysis.run', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<button class="btn sm" type="submit">Retry analysis</button></form>{% endif %}
+    {% if meeting.audio_document %}<form class="inline" method="post" action="{{ url_for('transcription.retranscribe', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<input type="hidden" name="analyze" value="1"><button class="btn secondary sm" type="submit">Retry transcription</button></form>{% endif %}
+    <span class="small muted">Your {{ 'transcript and ' if meeting.has_transcript }}input were kept.</span></div></div>
+{% endif %}
+
+<div class="row mb">
+  {{ badge(meeting.status or 'Completed') }}{% if meeting.category %}<span class="tag"><span class="dot" style="background:{{ meeting.category.color }}"></span>{{ meeting.category.name }}</span>{% endif %}
+  {% for tag in meeting.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}
+  {% if meeting.duration_minutes %}<span class="small muted">{{ meeting.duration_minutes }} min</span>{% endif %}
+  {% if meeting.location %}<span class="small muted">📍 {{ meeting.location }}</span>{% endif %}
+  {% if meeting.meeting_link %}<a class="small" href="{{ meeting.meeting_link }}" target="_blank" rel="noopener noreferrer">Join link</a>{% endif %}
+  <span class="grow"></span>
+  {% if meeting.status == 'Scheduled' %}{{ post_btn(url_for('meetings.set_status', meeting_id=meeting.id), 'Mark completed', 'secondary sm', None, {'status': 'Completed'}) }}{{ post_btn(url_for('meetings.set_status', meeting_id=meeting.id), 'Cancel meeting', 'danger sm', 'Cancel this meeting?', {'status': 'Cancelled'}) }}{% endif %}
+  {% if meeting.status == 'Cancelled' %}{{ post_btn(url_for('meetings.set_status', meeting_id=meeting.id), 'Reschedule (mark scheduled)', 'secondary sm', None, {'status': 'Scheduled'}) }}{% endif %}
+</div>
+{% if meeting.description %}<p class="muted">{{ meeting.description }}</p>{% endif %}
+
+<div class="tabs" data-tabs>
+  <button data-tab="overview" type="button">Overview</button>
+  <button data-tab="tasks" type="button">Tasks ({{ meeting.tasks|length }})</button>
+  <button data-tab="transcript" type="button">Transcript</button>
+  <button data-tab="people" type="button">Participants ({{ meeting.links|length }})</button>
+  <button data-tab="documents" type="button">Documents ({{ meeting.attachments|length }})</button>
+  <button data-tab="assistant" type="button">Assistant</button>
+</div>
+
+<section class="tabpanel" id="tab-overview">
+{% if meeting.summary %}
+  <div class="split">
+    <div class="stack">
+      <div class="card"><div class="card-head"><h2>Summary</h2><a class="small" href="{{ url_for('analysis.edit', meeting_id=meeting.id) }}">Edit results</a></div>
+        {% if rec and rec.executive_summary and rec.executive_summary != meeting.summary %}<p><b>Executive summary.</b> {{ rec.executive_summary }}</p>{% endif %}
+        <p style="white-space:pre-wrap">{{ meeting.summary }}</p>
+        <div class="ai-note">AI-generated suggestion{% if rec and rec.is_edited %} · edited by you{% endif %} — verify before sharing.</div></div>
+      {% if meeting.decision_rows %}<div class="card"><h2>Key decisions</h2><ul class="bullets">{% for d in meeting.decision_rows %}<li>{{ d.text }}{% if not d.is_ai %} <span class="tag">added by you</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+      {% if rec %}{% for field, label in [('discussion_points', 'Main discussion points'), ('outcomes', 'Outcomes'), ('questions', 'Important questions'), ('unresolved', 'Unresolved issues'), ('risks', 'Risks & challenges'), ('follow_ups', 'Follow-ups'), ('next_steps', 'Next steps'), ('next_agenda', 'Suggested agenda for the next meeting')] %}{% set items = rec.lst(field) %}{% if items %}
+      <div class="card"><h2>{{ label }}</h2><ul class="bullets">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul></div>{% endif %}{% endfor %}{% endif %}
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Insights</h2>
+        {% if rec and rec.tone %}<p class="small"><b>Tone:</b> {{ badge(rec.tone) }} <span class="muted">{{ rec.tone_notes or '' }}</span></p>{% endif %}
+        {% if rec and rec.lst('topics') %}<p class="small"><b>Topics</b><br>{% for t in rec.lst('topics') %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}
+        {% if rec and rec.lst('keywords') %}<p class="small"><b>Keywords</b><br>{% for t in rec.lst('keywords') %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}
+        {% if rec and rec.lst('repeated') %}<p class="small"><b>Repeated discussion</b></p><ul class="bullets small">{% for t in rec.lst('repeated') %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+        <div class="ai-note">AI-suggested</div></div>
+      <div class="card"><h2>AI actions</h2><div class="stack">
+        <form method="post" action="{{ url_for('analysis.run', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<button class="btn secondary sm full" type="submit" {{ 'disabled' if busy }}>Re-run analysis</button></form>
+        <form method="post" action="{{ url_for('analysis.followup_email', meeting_id=meeting.id) }}" data-guard data-overlay="Drafting email…">{{ csrf() }}<button class="btn secondary sm full" type="submit">Draft follow-up email</button></form>
+        <a class="btn secondary sm full" href="{{ url_for('analysis.compare') }}">Compare with another meeting</a></div></div>
+    </div>
+  </div>
+{% elif busy %}
+  <div class="card">{{ empty('⏳', 'Working on it…', 'Results will appear here automatically.') }}</div>
+{% else %}
+  <div class="card">{% call empty('📝', 'No analysis yet', 'Add a recording or transcript to extract the summary, decisions and action items.') %}
+    {% if meeting.has_transcript %}<form method="post" action="{{ url_for('analysis.run', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<button class="btn mt" type="submit">Analyze transcript</button></form>
+    {% else %}<p class="small">Use the <a href="#transcript" data-tab-link>Transcript</a> tab to upload audio or paste a transcript.</p>{% endif %}{% endcall %}</div>
+{% endif %}
+</section>
+
+<section class="tabpanel" id="tab-tasks">
+  <div class="card flat"><div class="card-head" style="padding:16px 16px 0"><h2>Action items</h2><a class="btn sm" href="{{ url_for('tasks.new', meeting_id=meeting.id) }}">+ Add task</a></div>
+  {% if meeting.tasks %}<div class="table-wrap"><table><thead><tr><th>Task</th><th>Owner</th><th>Deadline</th><th>Priority</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for t in meeting.tasks %}<tr><td><a class="title" href="{{ url_for('tasks.detail', task_id=t.id) }}">{{ t.description }}</a>{% if t.source == 'ai' and not t.is_edited %}<div class="ai-note">AI suggestion</div>{% endif %}</td>
+    <td>{% if t.is_unassigned %}<span class="dim">Unassigned</span>{% else %}{{ t.assignee_name }}{% endif %}</td>
+    <td class="nowrap">{% if t.deadline %}{{ t.deadline|d }}{% if t.is_overdue %} {{ badge('Overdue') }}{% endif %}{% else %}<span class="dim">Unspecified</span>{% endif %}</td>
+    <td>{{ badge(t.priority) }}</td>
+    <td><form class="inline" method="post" action="{{ url_for('tasks.set_status', task_id=t.id) }}">{{ csrf() }}<select name="status" data-autosubmit aria-label="Status">{% for s in TASK_STATUSES %}<option {{ 'selected' if t.status == s }}>{{ s }}</option>{% endfor %}</select></form></td>
+    <td class="right"><a class="small" href="{{ url_for('tasks.edit', task_id=t.id) }}">Edit</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}{{ empty('✅', 'No tasks for this meeting', 'AI-extracted and manual tasks appear here.') }}{% endif %}</div>
+</section>
+
+<section class="tabpanel" id="tab-transcript">
+  {% if meeting.has_transcript %}
+  <div class="card"><div class="card-head"><h2>Transcript</h2><div class="row"><a class="btn secondary sm" href="{{ url_for('transcription.view', meeting_id=meeting.id) }}">Open full view</a><a class="btn secondary sm" href="{{ url_for('transcription.download', meeting_id=meeting.id) }}">Download .txt</a></div></div>
+    <p class="small muted" style="white-space:pre-wrap;max-height:260px;overflow:auto">{{ meeting.transcript[:3000] }}{{ '…' if meeting.transcript|length > 3000 }}</p></div>
+  {% endif %}
+  {% if meeting.audio_document %}<div class="card mt"><h2>Recording</h2><audio controls preload="none" style="width:100%" src="{{ url_for('transcription.stream_audio', meeting_id=meeting.id) }}"></audio>
+    <div class="row mt small muted">{{ meeting.audio_document.original_name }} · {{ (meeting.audio_document.size_bytes / 1048576)|round(1) }} MB
+      <form class="inline" method="post" action="{{ url_for('transcription.retranscribe', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<input type="hidden" name="analyze" value="1"><button class="btn secondary sm" type="submit" {{ 'disabled' if busy }}>Re-transcribe</button></form></div></div>{% endif %}
+  <div class="grid g2 mt">
+    <div class="card"><h2>{{ 'Upload a new recording' if meeting.audio_document else 'Upload a recording' }}</h2>
+      <form method="post" action="{{ url_for('transcription.upload_audio', meeting_id=meeting.id) }}" enctype="multipart/form-data" data-guard data-overlay="Uploading…">{{ csrf() }}
+        <div class="dropzone" data-dropzone><input type="file" name="audio" accept="audio/*,.m4a,.mp4,.webm" required><div class="small mt" data-filename>No file chosen</div></div>
+        <button class="btn mt" type="submit" {{ 'disabled' if busy }}>Transcribe &amp; analyze</button></form></div>
+    <div class="card"><h2>{{ 'Replace transcript' if meeting.has_transcript else 'Paste a transcript' }}</h2>
+      <form method="post" action="{{ url_for('transcription.edit', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<input type="hidden" name="analyze" value="1">
+        <textarea name="transcript" rows="6" required placeholder="Paste or type the transcript…"></textarea>
+        <button class="btn mt" type="submit" {{ 'disabled' if busy }}>Save &amp; analyze</button></form></div>
+  </div>
+</section>
+
+<section class="tabpanel" id="tab-people">
+  <div class="grid g2"><div class="card flat">
+    {% if meeting.links %}<table><thead><tr><th>Participant</th><th>Role / responsibility</th><th></th></tr></thead><tbody>
+    {% for l in meeting.links %}<tr><td><a class="title" href="{{ url_for('participants.detail', participant_id=l.participant_id) }}">{{ l.participant.name }}</a><div class="xs muted">{{ l.participant.email or 'no email' }}</div></td>
+      <td><form method="post" action="{{ url_for('meetings.update_participant', meeting_id=meeting.id, participant_id=l.participant_id) }}" class="stack">{{ csrf() }}
+        <input name="role" value="{{ l.role or 'Attendee' }}" aria-label="Role" maxlength="80"><input name="responsibility" value="{{ l.responsibility or '' }}" placeholder="Responsibility" aria-label="Responsibility" maxlength="300">
+        <div class="row"><button class="btn secondary sm" type="submit">Save</button><button class="btn danger sm" name="remove" value="1" type="submit">Remove</button></div></form></td><td></td></tr>{% endfor %}
+    </tbody></table>{% else %}{{ empty('👥', 'No participants yet', 'Add the people who attended.') }}{% endif %}</div>
+  <div class="card"><h2>Add participants</h2><form method="post" action="{{ url_for('meetings.add_participants', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}
+    <textarea name="participants" rows="4" placeholder="One per line: Name, email@example.com" required></textarea><button class="btn mt" type="submit">Add</button></form></div></div>
+</section>
+
+<section class="tabpanel" id="tab-documents">
+  <div class="grid g2"><div class="card flat">
+    {% if meeting.attachments %}<table><thead><tr><th>Document</th><th></th></tr></thead><tbody>
+    {% for d in meeting.attachments %}<tr><td><a class="title" href="{{ url_for('documents.download', document_id=d.id) }}">{{ d.original_name }}</a><div class="xs muted">{{ (d.size_bytes / 1024)|round|int }} KB · {{ d.created_at|audit }}</div>
+      {% if d.summary %}<p class="small">{{ d.summary }}</p>{% if d.key_points %}<ul class="bullets small">{% for k in d.key_points %}<li>{{ k }}</li>{% endfor %}</ul>{% endif %}<div class="ai-note">AI summary — verify against the document</div>{% endif %}</td>
+      <td class="right nowrap">{% if d.extracted_text %}{{ post_btn(url_for('documents.summarize', document_id=d.id), 'AI summary', 'secondary sm') }}{% endif %}{{ post_btn(url_for('documents.delete', document_id=d.id), 'Delete', 'danger sm', 'Delete this document?') }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}{{ empty('📎', 'No documents', 'Attach agendas, slides or notes (PDF, DOCX, PPTX, TXT, MD).') }}{% endif %}</div>
+  <div class="card"><h2>Attach documents</h2><form method="post" action="{{ url_for('documents.upload', meeting_id=meeting.id) }}" enctype="multipart/form-data" data-guard>{{ csrf() }}
+    <div class="dropzone" data-dropzone><input type="file" name="documents" multiple accept=".pdf,.docx,.pptx,.txt,.md" required><div class="small mt" data-filename>No file chosen</div></div>
+    <div class="help">Up to 5 files, {{ config.MAX_DOCUMENT_MB }} MB each. Text is extracted for search and AI summaries.</div><button class="btn mt" type="submit">Upload</button></form></div></div>
+</section>
+
+<section class="tabpanel" id="tab-assistant">
+  {% if meeting.has_transcript or meeting.summary %}
+  <div class="card" data-chat="{{ url_for('chatbot.ask', meeting_id=meeting.id) }}"><div class="card-head"><h2>Ask about this meeting</h2>
+    <form class="inline" method="post" action="{{ url_for('chatbot.clear', meeting_id=meeting.id) }}" data-confirm="Clear this conversation?">{{ csrf() }}<button class="btn ghost sm" type="submit">Clear</button></form></div>
+    <div class="chat"><div class="chat-log">
+      {% for m in chat %}<div class="msg {{ m.role }}">{{ m.content }}</div>{% endfor %}
+      {% if not chat %}<div class="msg assistant">Ask me about decisions, who owns what, unresolved issues or anything discussed.</div>{% endif %}</div>
+      <div class="row mt">{% for q in ['What decisions were made?', 'Who is responsible for what?', 'What is still unresolved?', 'Summarize the risks'] %}<button class="btn ghost sm" type="button" data-suggest="{{ q }}">{{ q }}</button>{% endfor %}</div>
+      <form class="chat-form"><input name="message" maxlength="{{ config.MAX_CHAT_MESSAGE_CHARS }}" placeholder="Ask a question about this meeting…" aria-label="Question" autocomplete="off"><button class="btn" type="submit">Send</button></form></div>
+    <div class="ai-note mt">Answers use only this meeting's stored data and may contain mistakes.</div></div>
+  {% else %}<div class="card">{{ empty('💬', 'Nothing to ask about yet', 'Add a transcript or recording first.') }}</div>{% endif %}
+</section>
+{% endblock %}

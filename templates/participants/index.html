@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, empty, pagination %}
+{% block title %}Participants{% endblock %}{% block eyebrow %}People{% endblock %}{% block heading %}Participants{% endblock %}
+{% block content %}
+<div class="split"><div>
+  <form class="searchbar mb" method="get"><input name="q" value="{{ q }}" placeholder="Search by name or email" style="width:100%"><button class="btn secondary" type="submit">Search</button></form>
+  <div class="card flat">{% if page.items %}<table><thead><tr><th>Name</th><th>Email</th><th>Meetings</th><th>Open tasks</th></tr></thead><tbody>
+  {% for p in page.items %}<tr><td><a class="title" href="{{ url_for('participants.detail', participant_id=p.id) }}">{{ p.name }}</a></td><td>{{ p.email or '—' }}</td><td>{{ meeting_counts.get(p.id, 0) }}</td><td>{{ open_counts.get(p.id, 0) }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}{{ empty('👥', 'No participants', 'Add them here or while creating a meeting.') }}{% endif %}</div>{{ pagination(page) }}</div>
+  <div class="card"><h2>Add participant</h2><form method="post" data-guard>{{ csrf() }}<label for="name">Name</label><input id="name" name="name" required maxlength="150"><label for="email">Email (optional)</label><input id="email" name="email" type="email"><button class="btn mt" type="submit">Add</button></form></div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, post_btn %}
+{% block title %}Task{% endblock %}{% block eyebrow %}Task #{{ task.id }}{% endblock %}{% block heading %}{{ task.description[:90] }}{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('tasks.edit', task_id=task.id) }}">Edit / reassign</a>{{ post_btn(url_for('tasks.delete', task_id=task.id), 'Delete', 'danger sm', 'Delete this task?') }}{% endblock %}
+{% block content %}
+<div class="split">
+  <div class="stack">
+    <div class="card"><div class="row">{{ badge(task.status) }}{{ badge(task.priority) }}{% if task.is_overdue %}{{ badge('Overdue') }}{% endif %}<span class="tag">{{ task.category }}</span></div>
+      <p class="mt" style="font-size:16px">{{ task.description }}</p>{% if task.details %}<p class="muted" style="white-space:pre-wrap">{{ task.details }}</p>{% endif %}
+      {% if task.source == 'ai' and not task.is_edited %}<div class="ai-note">Created by AI — verify the owner and deadline.</div>{% endif %}
+      <dl class="kv mt"><dt>Meeting</dt><dd><a href="{{ url_for('meetings.detail', meeting_id=task.meeting_id) }}">{{ task.meeting.title }}</a></dd>
+        <dt>Assignee</dt><dd>{% if task.assignee %}<a href="{{ url_for('participants.detail', participant_id=task.assignee.id) }}">{{ task.assignee.name }}</a>{% elif task.is_unassigned %}<span class="dim">Unassigned</span>{% else %}{{ task.assignee_name }}{% endif %}</dd>
+        <dt>Deadline</dt><dd>{{ task.deadline|d if task.deadline else 'Unspecified' }}</dd><dt>Created</dt><dd>{{ task.created_at|audit }}</dd>{% if task.completed_at %}<dt>Completed</dt><dd>{{ task.completed_at|audit }}</dd>{% endif %}</dl>
+      <div class="row mt">{% for s in TASK_STATUSES %}{% if s != task.status %}{{ post_btn(url_for('tasks.set_status', task_id=task.id), 'Mark ' ~ s|lower, 'secondary sm', None, {'status': s}) }}{% endif %}{% endfor %}</div></div>
+    <div class="card" id="comments"><h2>Comments</h2>
+      {% for c in task.comments %}<div class="notice"><b>{{ c.author.name if c.author else 'Someone' }}</b> <span class="xs dim">{{ c.created_at|audit }}</span><div style="white-space:pre-wrap">{{ c.content }}</div></div>{% else %}<p class="muted small">No comments yet.</p>{% endfor %}
+      <form method="post" action="{{ url_for('tasks.comment', task_id=task.id) }}" data-guard>{{ csrf() }}<textarea name="content" rows="2" placeholder="Add a comment…" required maxlength="2000"></textarea><button class="btn sm mt" type="submit">Comment</button></form></div>
+  </div>
+  <div class="card"><h2>History</h2><ul class="plain timeline">{% for h in task.history|reverse %}<li class="small"><b>{{ h.field }}</b>{% if h.old_value or h.new_value %}: {{ h.old_value or '—' }} → {{ h.new_value or '—' }}{% endif %}<div class="xs dim">{{ h.author.name if h.author else 'System' }} · {{ h.created_at|audit }}</div></li>{% else %}<li class="muted small">No changes recorded.</li>{% endfor %}</ul></div>
+</div>
+{% endblock %}

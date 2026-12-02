@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}{% from "_macros.html" import csrf %}{% block title %}Create account{% endblock %}
+{% block content %}
+<h2>Create your account</h2>
+<form method="post" data-guard>{{ csrf() }}
+  <label for="name">Full name</label><input id="name" name="name" value="{{ form.name }}" required maxlength="120" autocomplete="name">
+  <label for="email">Email</label><input id="email" name="email" type="email" value="{{ form.email }}" required autocomplete="email">
+  <label for="password">Password</label><input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+  <div class="help">At least 8 characters, with letters and numbers.</div>
+  <label for="confirm_password">Confirm password</label><input id="confirm_password" name="confirm_password" type="password" required autocomplete="new-password">
+  <button class="btn full mt" type="submit" data-busy="Creating…">Create account</button>
+</form>
+<p class="small muted mt">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

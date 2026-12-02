@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}AI Assistant{% endblock %}{% block eyebrow %}Workspace assistant{% endblock %}{% block heading %}Ask across your meetings{% endblock %}
+{% block content %}
+<div class="card" data-chat="{{ url_for('chatbot.workspace_ask') }}" style="max-width:900px"><div class="card-head"><h2>Conversation</h2>
+  <form class="inline" method="post" action="{{ url_for('chatbot.workspace_clear') }}" data-confirm="Clear this conversation?">{{ csrf() }}<button class="btn ghost sm" type="submit">Clear</button></form></div>
+  <div class="chat"><div class="chat-log">
+    {% for m in history %}<div class="msg {{ m.role }}">{{ m.content }}</div>{% endfor %}
+    {% if not history %}<div class="msg assistant">Hi! I can answer questions using your own meetings: decisions, open tasks, who owns what, and unresolved issues. I never see other users' data.</div>{% endif %}</div>
+    <div class="row mt">{% for q in ['What tasks are overdue?', 'What did we decide recently?', 'What is each person responsible for?', 'Which issues are still unresolved?'] %}<button class="btn ghost sm" type="button" data-suggest="{{ q }}">{{ q }}</button>{% endfor %}</div>
+    <form class="chat-form"><input name="message" maxlength="{{ config.MAX_CHAT_MESSAGE_CHARS }}" placeholder="Ask about your meetings and tasks…" aria-label="Question" autocomplete="off"><button class="btn" type="submit">Send</button></form></div>
+  <div class="ai-note mt">Answers come only from your stored summaries, decisions and tasks, and may contain mistakes.</div></div>
+{% endblock %}

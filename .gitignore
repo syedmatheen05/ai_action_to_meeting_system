@@ -1,29 +1,19 @@
-# Virtual environment
 .venv/
 venv/
 env/
-
-# Python cache
 __pycache__/
 *.py[cod]
-
-# Environment variables / secrets
 .env
 .env.*
 !.env.example
-
-# Flask
-instance/
-
-# Database files
+instance/*
+!instance/.gitkeep
 *.db
 *.sqlite
 *.sqlite3
-
-# Uploads
-uploads/
-
-# IDE / OS
+uploads/*
+!uploads/.gitkeep
+.pytest_cache/
 .vscode/
 .idea/
 .DS_Store

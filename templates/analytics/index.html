@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, chart, empty %}
+{% block title %}Analytics{% endblock %}{% block eyebrow %}Reports{% endblock %}{% block heading %}Analytics{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('analytics.export_csv', start=start, end=end) }}">CSV</a><a class="btn secondary sm" href="{{ url_for('analytics.export_pdf', start=start, end=end) }}">PDF report</a>{% endblock %}
+{% block content %}
+{% set t = stats.totals %}
+<form class="filters compact" method="get"><div><label>From</label><input type="date" name="start" value="{{ start or '' }}"></div><div><label>To</label><input type="date" name="end" value="{{ end or '' }}"></div><div style="flex:0"><button class="btn secondary" type="submit">Apply</button></div><div style="flex:0"><a class="btn ghost" href="{{ url_for('analytics.index') }}">Reset</a></div></form>
+{% if not t.meetings %}<div class="card">{{ empty('📊', 'No data for this period', 'Create meetings to see analytics.') }}</div>{% else %}
+<div class="grid g4"><div class="stat"><div class="label">Meetings</div><div class="value">{{ t.meetings }}</div></div><div class="stat info"><div class="label">Tasks</div><div class="value">{{ t.tasks }}</div></div>
+  <div class="stat ok"><div class="label">Completion</div><div class="value">{{ t.completion_pct }}%</div></div><div class="stat bad"><div class="label">Overdue</div><div class="value">{{ t.overdue }}</div></div></div>
+<div class="grid g2 mt">
+  <div class="card"><h2>Meetings over time</h2>{{ chart(stats.meetings_by_month, 'bar', 'Meetings') }}</div>
+  <div class="card"><h2>Pending vs completed</h2>{{ chart(stats.by_status, 'doughnut', 'Tasks') }}</div>
+  <div class="card"><h2>Tasks by priority</h2>{{ chart(stats.by_priority, 'bar', 'Tasks') }}</div>
+  <div class="card"><h2>Meeting categories</h2>{{ chart(stats.by_category, 'doughnut', 'Meetings') }}</div>
+  <div class="card"><h2>Productivity trend</h2><p class="small muted">Tasks completed per week</p>{{ chart(stats.completed_per_week, 'line', 'Completed') }}</div>
+  <div class="card"><h2>Meeting duration</h2><p class="small muted">{% if stats.duration.count %}Average {{ stats.duration.average }} min · {{ stats.duration.total_hours }} h total ({{ stats.duration.count }} meetings with a duration){% else %}No durations recorded yet - add them when editing meetings.{% endif %}</p>{{ chart(stats.duration.by_month, 'line', 'Avg minutes') }}</div>
+  <div class="card"><h2>Meeting types</h2>{{ chart(stats.by_type, 'bar', 'Meetings') }}</div>
+  <div class="card flat"><div class="card-head" style="padding:16px 16px 0"><h2>Assignee performance</h2></div>
+    {% if stats.assignees %}<table><thead><tr><th>Person</th><th>Assigned</th><th>Done</th><th>Overdue</th><th>Rate</th></tr></thead><tbody>{% for r in stats.assignees %}<tr><td>{{ r.name }}</td><td>{{ r.assigned }}</td><td>{{ r.completed }}</td><td>{{ r.overdue }}</td><td>{{ r.rate }}%</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty small">Assign tasks to people to see individual performance. Based only on tasks that have an owner.</div>{% endif %}</div>
+</div>
+<div class="card mt"><div class="card-head"><h2>Weekly productivity report</h2>
+  <form class="inline" method="post" action="{{ url_for('analytics.weekly_report') }}" data-guard data-overlay="Writing your report…">{{ csrf() }}<button class="btn secondary sm" type="submit">Generate with AI (last 7 days)</button></form></div>
+  {% if report %}<p style="white-space:pre-wrap">{{ report }}</p><div class="ai-note">AI-written from your real statistics for {{ report_period }}. Treat as a suggestion.</div>{% else %}<p class="muted small">An AI-written summary of the last 7 days, based on your real numbers.</p>{% endif %}</div>
+{% endif %}
+{% endblock %}

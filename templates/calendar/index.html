@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, empty %}
+{% block title %}Calendar{% endblock %}{% block eyebrow %}Schedule{% endblock %}{% block heading %}{{ title }}{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('meetings.new', mode='schedule', date=anchor.isoformat()) }}">+ Schedule meeting</a>{% endblock %}
+{% block content %}
+<div class="row between mb">
+  <div class="row"><a class="btn secondary sm" href="{{ url_for('calendar.index', view=view, date=prev_day.isoformat()) }}">←</a><a class="btn secondary sm" href="{{ url_for('calendar.index', view=view) }}">Today</a><a class="btn secondary sm" href="{{ url_for('calendar.index', view=view, date=next_day.isoformat()) }}">→</a></div>
+  <div class="row">{% for v in ['month', 'week', 'day'] %}<a class="btn {{ 'sm' if view == v else 'secondary sm' }}" href="{{ url_for('calendar.index', view=v, date=anchor.isoformat()) }}">{{ v|capitalize }}</a>{% endfor %}</div>
+</div>
+<div class="split">
+<div>
+{% if view == 'day' %}
+  {% set day = weeks[0][0] %}
+  <div class="card"><div class="card-head"><h2>Schedule</h2><a class="small" href="{{ url_for('meetings.new', mode='schedule', date=day.isoformat()) }}">+ Add</a></div>
+    {% set ms = by_day_meetings.get(day, []) %}{% set ts = by_day_tasks.get(day, []) %}
+    {% if ms %}<ul class="plain">{% for m in ms %}<li class="row between"><div><b>{{ m.meeting_date.strftime('%I:%M %p') }}</b> · <a href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a><div class="xs muted">{{ m.location or '' }} {% if m.duration_minutes %}· {{ m.duration_minutes }} min{% endif %}</div></div><div class="row">{{ badge(m.status) }}<a class="small" href="{{ url_for('meetings.edit', meeting_id=m.id) }}">Edit</a></div></li>{% endfor %}</ul>{% else %}{{ empty('📅', 'No meetings this day', '') }}{% endif %}
+    {% if ts %}<hr><h3>Deadlines</h3><ul class="plain">{% for t in ts %}<li><a href="{{ url_for('tasks.detail', task_id=t.id) }}">{{ t.description[:80] }}</a> <span class="xs muted">{{ t.assignee_name }}</span></li>{% endfor %}</ul>{% endif %}</div>
+{% else %}
+  <div class="cal {{ view }}">
+    {% for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<div class="dow">{{ d }}</div>{% endfor %}
+    {% for week in weeks %}{% for day in week %}
+      <div class="cell {{ 'other' if view == 'month' and day.month != anchor.month }} {{ 'today' if day == today }}">
+        <a class="num" href="{{ url_for('calendar.index', view='day', date=day.isoformat()) }}">{{ day.day }}</a>
+        {% for m in by_day_meetings.get(day, []) %}<a class="ev {{ m.status|slug }}" href="{{ url_for('meetings.detail', meeting_id=m.id) }}" title="{{ m.title }}">{{ m.meeting_date.strftime('%H:%M') }} {{ m.title }}</a>{% endfor %}
+        {% for t in by_day_tasks.get(day, []) %}<a class="ev task" href="{{ url_for('tasks.detail', task_id=t.id) }}" title="Deadline: {{ t.description }}">⚑ {{ t.description }}</a>{% endfor %}
+      </div>{% endfor %}{% endfor %}
+  </div>
+{% endif %}
+</div>
+<div class="stack">
+  <div class="card"><h2>Upcoming meetings</h2>{% if upcoming %}<ul class="plain">{% for m in upcoming %}<li><a href="{{ url_for('meetings.detail', meeting_id=m.id) }}">{{ m.title }}</a><div class="xs muted">{{ m.meeting_date|dt }}</div></li>{% endfor %}</ul>{% else %}<p class="muted small">Nothing scheduled.</p>{% endif %}</div>
+  <div class="card small muted"><span class="ev">Meeting</span> <span class="ev task">⚑ Task deadline</span><p class="mt">Reminders are sent according to your <a href="{{ url_for('auth.settings') }}">notification settings</a>.</p></div>
+</div></div>
+{% endblock %}

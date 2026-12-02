@@ -1,0 +1,1 @@
+<div class="tabs">{% for ep, label in [('admin.index', 'Overview'), ('admin.users', 'Users'), ('admin.meetings', 'Meetings'), ('admin.categories', 'Categories'), ('admin.ai_operations', 'AI operations'), ('admin.issues', 'Issues'), ('admin.logs', 'Logs')] %}<a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ label }}</a>{% endfor %}</div>

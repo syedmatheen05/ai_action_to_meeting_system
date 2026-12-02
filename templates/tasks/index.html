@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, empty, pagination %}
+{% block title %}Tasks{% endblock %}{% block eyebrow %}Action management{% endblock %}{% block heading %}Tasks{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('tasks.new') }}">+ New task</a>{% endblock %}
+{% block content %}
+<form class="filters compact" method="get">
+  <div style="flex:2"><label>Search</label><input name="q" value="{{ args.get('q', '') }}" placeholder="Description, details or assignee"></div>
+  <div><label>Status</label><select name="status" data-autosubmit><option value="">All</option>{% for s in TASK_STATUSES %}<option {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Priority</label><select name="priority" data-autosubmit><option value="">All</option>{% for p in TASK_PRIORITIES %}<option {{ 'selected' if args.get('priority') == p }}>{{ p }}</option>{% endfor %}</select></div>
+  <div><label>Assignee</label><select name="assignee" data-autosubmit><option value="">Anyone</option>{% for a in assignees %}<option {{ 'selected' if args.get('assignee') == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div><label>Meeting</label><select name="meeting_id" data-autosubmit><option value="">All</option>{% for m in meetings %}<option value="{{ m.id }}" {{ 'selected' if args.get('meeting_id') == m.id|string }}>{{ m.title[:40] }}</option>{% endfor %}</select></div>
+  <div><label>Sort</label><select name="sort" data-autosubmit>{% for v, l in [('newest', 'Newest'), ('oldest', 'Oldest'), ('deadline', 'Deadline'), ('priority', 'Priority'), ('status', 'Status')] %}<option value="{{ v }}" {{ 'selected' if args.get('sort', 'newest') == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div style="flex:0"><label class="check" style="margin:0"><input type="checkbox" name="overdue" value="1" data-autosubmit {{ 'checked' if args.get('overdue') == '1' }}> Overdue</label></div>
+  <div style="flex:0"><button class="btn secondary" type="submit">Apply</button></div>
+</form>
+<div class="card flat"><div class="table-wrap">
+{% if page.items %}<table><thead><tr><th>Task</th><th>Meeting</th><th>Owner</th><th>Deadline</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+{% for t in page.items %}<tr>
+  <td><a class="title" href="{{ url_for('tasks.detail', task_id=t.id) }}">{{ t.description }}</a><div class="xs muted">{{ t.category }}{% if t.source == 'ai' and not t.is_edited %} · AI suggestion{% endif %}</div></td>
+  <td><a class="small" href="{{ url_for('meetings.detail', meeting_id=t.meeting_id) }}">{{ t.meeting.title[:40] }}</a></td>
+  <td>{% if t.is_unassigned %}<span class="dim">Unassigned</span>{% else %}{{ t.assignee_name }}{% endif %}</td>
+  <td class="nowrap">{% if t.deadline %}{{ t.deadline|d }}{% if t.is_overdue %} {{ badge('Overdue') }}{% endif %}{% else %}<span class="dim">—</span>{% endif %}</td>
+  <td>{{ badge(t.priority) }}</td>
+  <td><form class="inline" method="post" action="{{ url_for('tasks.set_status', task_id=t.id) }}">{{ csrf() }}<select name="status" data-autosubmit aria-label="Status">{% for s in TASK_STATUSES %}<option {{ 'selected' if t.status == s }}>{{ s }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
+</tbody></table>
+{% else %}{% call empty('✅', 'No tasks match', 'Tasks are created automatically from analyzed meetings, or add one yourself.') %}<a class="btn mt" href="{{ url_for('tasks.new') }}">Create a task</a>{% endcall %}{% endif %}
+</div></div>{{ pagination(page) }}
+{% endblock %}

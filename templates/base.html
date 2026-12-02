@@ -1,41 +1,69 @@
+{% from "_macros.html" import csrf %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}NEXUS AI{% endblock %}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>{% block title %}NEXUS AI{% endblock %} · NEXUS AI</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
 </head>
 <body>
-  <aside class="side">
-    <div class="logo"><span class="mark">✦</span> <span class="name">NEXUS</span><small>MEETING INTELLIGENCE</small></div>
-    <div class="online">● AI CORE ONLINE</div>
-    <nav aria-label="Main navigation">
-      <a href="{{ url_for('dashboard') }}" title="Command Center"><span aria-hidden="true">⌂</span> <span class="lbl">Command Center</span></a>
-      <a href="{{ url_for('new_meeting') }}" title="New Meeting"><span aria-hidden="true">＋</span> <span class="lbl">New Meeting</span></a>
-      <a href="{{ url_for('list_tasks') }}" title="Action Matrix"><span aria-hidden="true">✓</span> <span class="lbl">Action Matrix</span></a>
-      <a href="{{ url_for('analytics') }}" title="Analytics"><span aria-hidden="true">◫</span> <span class="lbl">Analytics</span></a>
-    </nav>
-    <div class="sidefoot">
-      <b>{{ current_user.name }}</b>
-      <small>{{ current_user.email }}</small>
-      <form method="post" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" aria-label="Sign out"><span class="lbl">Sign out </span>↗</button>
-      </form>
+{% set bp = request.blueprint %}
+<aside class="side" id="sidebar">
+  <div class="logo">NEXUS<small>MEETING TO ACTION</small></div>
+  <nav aria-label="Main">
+    <div class="navgroup">Workspace</div>
+    <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if bp == 'dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('meetings.index') }}" class="{{ 'active' if bp in ('meetings', 'transcription', 'analysis', 'minutes', 'documents') }}">Meetings</a>
+    <a href="{{ url_for('calendar.index') }}" class="{{ 'active' if bp == 'calendar' }}">Calendar</a>
+    <a href="{{ url_for('tasks.index') }}" class="{{ 'active' if bp == 'tasks' }}">Tasks</a>
+    <a href="{{ url_for('participants.index') }}" class="{{ 'active' if bp == 'participants' }}">Participants</a>
+    <div class="navgroup">Intelligence</div>
+    <a href="{{ url_for('chatbot.workspace') }}" class="{{ 'active' if bp == 'chatbot' }}">AI Assistant</a>
+    <a href="{{ url_for('analytics.index') }}" class="{{ 'active' if bp == 'analytics' }}">Analytics</a>
+    <a href="{{ url_for('analysis.compare') }}">Compare meetings</a>
+    <a href="{{ url_for('search.index') }}" class="{{ 'active' if bp == 'search' }}">Search</a>
+    <div class="navgroup">Account</div>
+    <a href="{{ url_for('notifications.index') }}" class="{{ 'active' if bp == 'notifications' }}">Notifications {% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>
+    {% if current_user.is_admin %}
+    <div class="navgroup">Administration</div>
+    <a href="{{ url_for('admin.index') }}" class="{{ 'active' if bp == 'admin' }}">Admin panel</a>
+    {% endif %}
+  </nav>
+  <div class="sidefoot">
+    <div class="who">
+      <div class="avatar">{% if current_user.avatar_filename %}<img src="{{ url_for('auth.avatar') }}" alt="">{% else %}{{ current_user.initials }}{% endif %}</div>
+      <div><b>{{ current_user.name }}</b><div class="xs dim">{{ 'Administrator' if current_user.is_admin else (current_user.job_title or 'Member') }}</div></div>
     </div>
-  </aside>
-  <main class="main">
-    <header>
-      <div><small>AI MEETING-TO-ACTION SYSTEM</small><h1>{% block heading %}Command Center{% endblock %}</h1></div>
-      <a class="btn" href="{{ url_for('new_meeting') }}">＋ Analyze meeting</a>
-    </header>
-    {% with ms=get_flashed_messages(with_categories=true) %}{% for c, m in ms %}<div class="flash {{ c }}" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
-    {% block content %}{% endblock %}
-  </main>
-  <script src="{{ url_for('static', filename='js/nexus.js') }}"></script>
-  {% block scripts %}{% endblock %}
+    <div class="row xs" style="gap:10px"><a href="{{ url_for('auth.profile') }}">Profile</a><a href="{{ url_for('auth.settings') }}">Settings</a><a href="{{ url_for('main.report_issue') }}">Report issue</a></div>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="mt">{{ csrf() }}<button class="btn ghost sm full" type="submit">Sign out</button></form>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="flashes" role="status" aria-live="polite">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}
+    <div class="toast {{ category if category in ('error', 'info') else '' }}">{{ message }}</div>
+    {% endfor %}{% endwith %}
+  </div>
+  <div class="topbar">
+    <div class="row">
+      <button class="btn secondary sm menu-btn" data-menu type="button" aria-label="Menu">☰</button>
+      <div><div class="eyebrow">{% block eyebrow %}NEXUS AI{% endblock %}</div><h1>{% block heading %}{% endblock %}</h1></div>
+    </div>
+    <div class="row">
+      <form class="searchbar" action="{{ url_for('search.index') }}" method="get" role="search"><input type="search" name="q" placeholder="Search meetings, tasks, decisions…" aria-label="Search"></form>
+      {% block actions %}{% endblock %}
+    </div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+
+<dialog id="confirm-dialog"><h3>Please confirm</h3><p id="confirm-text" class="muted"></p>
+  <div class="row mt" style="justify-content:flex-end"><button class="btn ghost sm" id="confirm-no" type="button">Cancel</button><button class="btn danger sm" id="confirm-yes" type="button">Confirm</button></div></dialog>
+<div class="overlay" id="overlay" role="alertdialog" aria-live="assertive"><div><div class="spinner"></div><h3 id="overlay-text">Working…</h3><p class="muted small">Please keep this page open.</p></div></div>
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexus.js') }}"></script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "_macros.html" import pagination %}
+{% block title %}Logs{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}Activity &amp; application logs{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="card flat"><div class="card-head" style="padding:16px 16px 0"><h2>Audit trail</h2></div><div class="table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead><tbody>
+{% for a in page.items %}<tr><td class="small nowrap">{{ a.created_at|audit }}</td><td class="small">{{ a.user.email if a.user else '—' }}</td><td>{{ a.action }}</td><td class="small">{{ a.entity_type or '' }}{{ ' #' ~ a.entity_id if a.entity_id }}</td><td class="small muted">{{ a.details or '' }}</td><td class="xs dim">{{ a.ip_address or '' }}</td></tr>{% endfor %}</tbody></table></div></div>{{ pagination(page) }}
+<div class="card mt"><h2>Application log (last {{ tail|length }} lines)</h2>{% if tail %}<pre style="max-height:360px;overflow:auto;font-size:11px;white-space:pre-wrap;color:var(--muted)">{{ tail|join('') }}</pre>{% else %}<p class="muted small">No log file available.</p>{% endif %}</div>
+{% endblock %}

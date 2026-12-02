@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge, empty %}
+{% block title %}Transcript · {{ meeting.title }}{% endblock %}{% block eyebrow %}Transcript{% endblock %}{% block heading %}{{ meeting.title }}{% endblock %}
+{% block actions %}<a class="btn secondary sm" href="{{ url_for('meetings.detail', meeting_id=meeting.id) }}">← Meeting</a>{% if meeting.has_transcript %}<a class="btn secondary sm" href="{{ url_for('transcription.download', meeting_id=meeting.id) }}">Download .txt</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not selected %}
+<div class="card">{{ empty('🎙️', 'No transcript yet', 'Upload audio or paste a transcript from the meeting page.') }}</div>
+{% else %}
+<div class="split">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div class="row"><h2>Version {{ selected.version }}</h2>{{ badge(selected.source) }}{% if selected.language %}<span class="tag">{{ selected.language }}</span>{% endif %}{% if selected.is_current %}<span class="badge ok">Current</span>{% endif %}</div>
+        <div class="row"><a class="btn {{ 'sm' if mode == 'timeline' else 'secondary sm' }}" href="{{ url_for('transcription.view', meeting_id=meeting.id, v=selected.id, view='timeline') }}">Timeline</a>
+        <a class="btn {{ 'sm' if mode == 'speakers' else 'secondary sm' }}" href="{{ url_for('transcription.view', meeting_id=meeting.id, v=selected.id, view='speakers') }}">By speaker</a></div></div>
+      <form class="searchbar" method="get" style="margin-bottom:12px"><input type="hidden" name="v" value="{{ selected.id }}"><input type="hidden" name="view" value="{{ mode }}"><input name="q" value="{{ q }}" placeholder="Search within this transcript…" aria-label="Search transcript"><button class="btn secondary sm" type="submit">Search</button></form>
+      {% if selected.has_timestamps %}<p class="ai-note">Speaker labels and timestamps are estimated by the AI and can be inaccurate.</p>{% elif selected.segments %}<p class="ai-note">Speaker labels (if any) are estimated by the AI.</p>{% endif %}
+      {% macro hl(text) %}{% if q %}{% set i = text.lower().find(q.lower()) %}{% if i >= 0 %}{{ text[:i] }}<mark>{{ text[i:i + q|length] }}</mark>{{ text[i + q|length:] }}{% else %}{{ text }}{% endif %}{% else %}{{ text }}{% endif %}{% endmacro %}
+      {% if mode == 'speakers' %}
+        {% for speaker, segs in by_speaker.items() %}<h3 class="mt">{{ speaker }} <span class="muted small">({{ segs|length }} turns)</span></h3>{% for s in segs %}<p class="small" style="margin:6px 0">{% if s.start_label %}<span class="dim">[{{ s.start_label }}]</span> {% endif %}{{ hl(s.text) }}</p>{% endfor %}{% endfor %}
+        {% if not by_speaker %}<p class="muted">No speaker segments in this version.</p>{% endif %}
+      {% elif segments %}
+        {% for s in segments %}<div class="segment"><div class="t">{{ s.start_label }}</div><div class="s">{{ s.speaker or '' }}</div><div>{{ hl(s.text) }}</div></div>{% endfor %}
+      {% elif q %}<p class="muted">No segments match “{{ q }}”.</p>
+      {% else %}<p style="white-space:pre-wrap">{{ selected.content }}</p>{% endif %}
+    </div>
+    <div class="card"><h2>Edit transcript</h2><p class="small muted">Saving creates a new version; the previous one stays in the history. Use “Speaker 1: …” lines to keep speakers.</p>
+      <form method="post" action="{{ url_for('transcription.edit', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}
+        <textarea name="transcript" rows="12" required>{{ selected.content }}</textarea>
+        <label class="check"><input type="checkbox" name="analyze" value="1"> Re-run the analysis after saving</label>
+        <button class="btn mt" type="submit" {{ 'disabled' if busy }}>Save as new version</button></form></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h2>History</h2><ul class="plain">{% for v in versions %}<li class="row between"><div><a href="{{ url_for('transcription.view', meeting_id=meeting.id, v=v.id) }}">Version {{ v.version }}</a> {% if v.is_current %}<span class="badge ok">current</span>{% endif %}<div class="xs muted">{{ v.source }} · {{ v.created_at|audit }}</div></div>
+      {% if not v.is_current %}<form class="inline" method="post" action="{{ url_for('transcription.restore', meeting_id=meeting.id, transcript_id=v.id) }}" data-confirm="Make version {{ v.version }} the current transcript?">{{ csrf() }}<button class="btn ghost sm" type="submit">Restore</button></form>{% endif %}</li>{% endfor %}</ul></div>
+    {% if meeting.audio_document %}<div class="card"><h2>Recording</h2><audio controls preload="none" style="width:100%" src="{{ url_for('transcription.stream_audio', meeting_id=meeting.id) }}"></audio>
+      <form class="mt" method="post" action="{{ url_for('transcription.retranscribe', meeting_id=meeting.id) }}" data-guard>{{ csrf() }}<input type="hidden" name="analyze" value="1"><button class="btn secondary sm full" type="submit" {{ 'disabled' if busy }}>Re-transcribe with Gemini</button></form></div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

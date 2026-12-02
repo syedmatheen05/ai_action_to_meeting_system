@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, pagination, empty %}
+{% block title %}AI operations{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}AI operations{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="row mb">{% for s, l in [('failed', 'Failed'), ('success', 'Successful'), ('all', 'All')] %}<a class="btn {{ 'sm' if status == s else 'secondary sm' }}" href="{{ url_for('admin.ai_operations', status=s) }}">{{ l }}</a>{% endfor %}</div>
+<div class="card flat"><div class="table-wrap">{% if page.items %}<table><thead><tr><th>When</th><th>Operation</th><th>User</th><th>Status</th><th>Duration</th><th>Error</th></tr></thead><tbody>
+{% for o in page.items %}<tr><td class="small nowrap">{{ o.created_at|audit }}</td><td>{{ o.operation }}</td><td class="small">{{ o.user.email if o.user else '—' }}</td><td>{{ badge('Completed' if o.status == 'success' else 'Failed', o.status) }}</td><td class="small">{{ ((o.duration_ms or 0) / 1000)|round(1) }}s</td><td class="small muted">{{ o.error_message or '' }}</td></tr>{% endfor %}</tbody></table>
+{% else %}{{ empty('✅', 'Nothing to show', 'AI operations are recorded here.') }}{% endif %}</div></div>{{ pagination(page) }}
+{% endblock %}

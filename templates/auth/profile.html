@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Profile{% endblock %}{% block heading %}Your profile{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card"><h2>Profile</h2>
+    <form method="post" enctype="multipart/form-data" data-guard>{{ csrf() }}
+      <div class="row"><div class="avatar lg">{% if current_user.avatar_filename %}<img src="{{ url_for('auth.avatar') }}" alt="Profile picture">{% else %}{{ current_user.initials }}{% endif %}</div>
+        <div class="grow"><label for="avatar">Profile picture</label><input id="avatar" type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"><div class="help">PNG, JPG, GIF or WebP, up to 2 MB.</div></div></div>
+      <label for="name">Full name</label><input id="name" name="name" value="{{ current_user.name }}" required maxlength="120">
+      <label for="job_title">Job title</label><input id="job_title" name="job_title" value="{{ current_user.job_title or '' }}" maxlength="120">
+      <label>Email</label><input value="{{ current_user.email }}" disabled>
+      <button class="btn mt" type="submit">Save profile</button>
+    </form></div>
+  <div class="card"><h2>Account</h2>
+    <dl class="kv"><dt>Role</dt><dd>{{ current_user.role|capitalize }}</dd><dt>Email status</dt><dd>{% if current_user.email_verified %}<span class="badge ok">Verified</span>{% else %}<span class="badge warn">Not verified</span>{% endif %}</dd>
+      <dt>Member since</dt><dd>{{ current_user.created_at|audit }}</dd><dt>Last sign-in</dt><dd>{{ current_user.last_login_at|audit }}</dd></dl>
+    <div class="row mt">
+      <a class="btn secondary sm" href="{{ url_for('auth.change_password') }}">Change password</a>
+      <a class="btn secondary sm" href="{{ url_for('auth.settings') }}">Notification settings</a>
+      {% if not current_user.email_verified %}<form class="inline" method="post" action="{{ url_for('auth.resend_verification') }}">{{ csrf() }}<button class="btn ghost sm" type="submit">Send verification email</button></form>{% endif %}
+    </div></div>
+</div>
+{% endblock %}

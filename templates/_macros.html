@@ -1,0 +1,33 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge(value, label=None) %}<span class="badge {{ value|slug }}">{{ label or value }}</span>{% endmacro %}
+
+{% macro empty(icon, title, text='') %}
+<div class="empty"><div class="icon">{{ icon }}</div><h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}{{ caller() if caller else '' }}</div>
+{% endmacro %}
+
+{# Small POST button (optionally with a confirmation dialog) #}
+{% macro post_btn(url, label, cls='secondary sm', confirm=None, fields=None) %}
+<form class="inline" method="post" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  {{ csrf() }}{% for k, v in (fields or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <button class="btn {{ cls }}" type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro pagination(page) %}
+{% if page.pages > 1 %}
+<div class="pagination">
+  {% for n in page.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if n is none %}<span>…</span>
+    {% elif n == page.page %}<span class="current">{{ n }}</span>
+    {% else %}<a href="{{ request.path }}?{{ dict(request.args.to_dict(), page=n)|urlencode }}">{{ n }}</a>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro chart(cfg, type='bar', label='', tall=False) %}
+<div class="chart-box{% if tall %} tall{% endif %}"><canvas data-chart='{{ {"type": type, "label": label, "labels": cfg["labels"], "values": cfg["values"]}|tojson }}'></canvas></div>
+{% endmacro %}
+
+{% macro priority(value) %}{{ badge(value or 'Medium') }}{% endmacro %}

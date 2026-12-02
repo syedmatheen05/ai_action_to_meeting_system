@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, badge %}
+{% block title %}Categories{% endblock %}{% block eyebrow %}Administration{% endblock %}{% block heading %}Meeting categories{% endblock %}
+{% block content %}{% include "admin/_nav.html" %}
+<div class="split"><div class="card flat"><table><thead><tr><th>Category</th><th>Meetings</th><th>Status</th><th></th></tr></thead><tbody>
+{% for c in items %}<tr><td><form class="row" method="post">{{ csrf() }}<input type="hidden" name="action" value="rename"><input type="hidden" name="id" value="{{ c.id }}"><span class="dot" style="background:{{ c.color }}"></span><input name="name" value="{{ c.name }}" style="max-width:200px" aria-label="Name"><button class="btn ghost sm" type="submit">Rename</button></form></td>
+  <td>{{ usage.get(c.id, 0) }}</td><td>{{ badge('Completed', 'Active') if c.is_active else badge('Cancelled', 'Hidden') }}</td>
+  <td class="right"><form class="inline" method="post">{{ csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn secondary sm" type="submit">{{ 'Hide' if c.is_active else 'Show' }}</button></form></td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card"><h2>Add category</h2><form method="post" data-guard>{{ csrf() }}<input type="hidden" name="action" value="add"><label for="name">Name</label><input id="name" name="name" required maxlength="80"><label for="color">Color</label><input id="color" type="color" name="color" value="#7454ff" style="height:42px"><button class="btn mt" type="submit">Add</button></form></div></div>
+{% endblock %}

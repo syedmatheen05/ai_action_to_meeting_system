@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "_macros.html" import empty %}
+{% block title %}Transcript search{% endblock %}{% block heading %}Transcript search{% endblock %}
+{% block content %}
+<form class="searchbar mb" method="get"><input name="q" value="{{ q }}" placeholder="Search all your transcripts…" style="width:100%" autofocus><button class="btn" type="submit">Search</button></form>
+<div class="card">{% if results %}<ul class="plain">{% for r in results %}<li><a class="title" href="{{ url_for('transcription.view', meeting_id=r.meeting.id, q=q) }}">{{ r.meeting.title }}</a> <span class="xs muted">{{ r.meeting.meeting_date|d }}</span><div class="small muted">{{ r.snippet }}</div></li>{% endfor %}</ul>
+{% elif q %}{{ empty('🔍', 'No transcript matches', 'Try another word.') }}{% else %}{{ empty('🔍', 'Search your transcripts', 'Results link straight to the matching meeting.') }}{% endif %}</div>
+{% endblock %}
