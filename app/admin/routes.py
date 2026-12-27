@@ -10,6 +10,7 @@ from app.extensions import db
 from app.models import (ActivityLog, AIOperation, Document, IssueReport, Meeting, MeetingCategory, Notification, Task,
                         User)
 from app.utils.common import like_pattern
+from app.utils.security import is_safe_redirect
 from app.utils.timeutil import utcnow
 from app.utils.validators import validate_text
 from services import auth_service
@@ -75,7 +76,8 @@ def toggle_user(user_id):
         log_activity("admin.user_active", "user", user.id, f"active={user.is_active}")
         db.session.commit()
         flash(f"{user.email} {'activated' if user.is_active else 'deactivated'}.", "success")
-    return redirect(request.referrer or url_for("admin.users"))
+    back = request.referrer
+    return redirect(back if is_safe_redirect(back) else url_for("admin.users"))
 
 
 @bp.post("/users/<int:user_id>/role")

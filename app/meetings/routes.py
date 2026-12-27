@@ -9,9 +9,9 @@ from app.extensions import db
 from app.meetings.forms import blank_form_values, consume_form_token, issue_form_token, parse_meeting_form
 from app.models import (ChatMessage, Document, Meeting, MeetingParticipant, Participant)
 from app.utils.common import like_pattern
-from app.utils.security import owned_meeting_or_404, rate_limit
+from app.utils.security import is_safe_redirect, owned_meeting_or_404, rate_limit
 from app.utils.timeutil import localnow
-from app.utils.uploads import UploadError, save_audio_upload
+from app.utils.uploads import UploadError, remove_file, save_audio_upload
 from app.utils.validators import parse_datetime, validate_transcript
 from services import notification_service, pipeline_service
 from services.activity_service import log_activity
@@ -83,6 +83,8 @@ def new():
                 Meeting.user_id == current_user.id, Meeting.transcript == transcript)).first():
             existing = db.session.execute(db.select(Meeting).where(
                 Meeting.user_id == current_user.id, Meeting.transcript == transcript)).scalars().first()
+            if saved:
+                remove_file(saved.path)  # no meeting will refer to it
             flash("A meeting with this exact transcript already exists.", "info")
             return redirect(url_for("meetings.detail", meeting_id=existing.id))
         if error:
@@ -214,7 +216,8 @@ def set_status(meeting_id):
             dedupe_key=f"completed:{meeting.id}")
     db.session.commit()
     flash(f"Meeting marked as {status.lower()}.", "success")
-    return redirect(request.referrer or url_for("meetings.detail", meeting_id=meeting.id))
+    back = request.referrer
+    return redirect(back if is_safe_redirect(back) else url_for("meetings.detail", meeting_id=meeting.id))
 
 
 @bp.post("/<int:meeting_id>/participants")

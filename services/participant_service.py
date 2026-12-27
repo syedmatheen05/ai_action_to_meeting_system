@@ -51,5 +51,8 @@ def resolve_assignee(meeting, name):
     exact = [p for p in people if p.name.lower() == name.lower()]
     if exact:
         return exact[0]
-    first = [p for p in people if p.name.split()[0].lower() == name.split()[0].lower()]
+    # First-name matching only when one side is just a first name: "Ravi Kumar" is not "Ravi Sharma".
+    words = name.lower().split()
+    first = [p for p in people if p.name.lower().split()[0] == words[0]
+             and (len(words) == 1 or len(p.name.split()) == 1)]
     return first[0] if len(first) == 1 else None

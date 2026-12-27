@@ -113,8 +113,7 @@ def forgot_password():
         if error:
             flash(error, "error")
         else:
-            from services.email_service import mail_is_configured
-            if not mail_is_configured():
+            if not auth_service.links_can_be_emailed():
                 flash("Email is not configured on this server, so a reset link cannot be sent. "
                       "Please ask an administrator to reset your password.", "error")
             else:

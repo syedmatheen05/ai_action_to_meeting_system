@@ -33,6 +33,8 @@ def upload(meeting_id):
         return _to_meeting(meeting.id)
     folder = pipeline_service.upload_dir("documents")
     added = 0
+    if len(files) > 5:
+        flash(f"Only 5 files can be uploaded at once; {len(files) - 5} were skipped.", "error")
     for file in files[:5]:
         try:
             saved = save_document_upload(file, folder, current_app.config["MAX_DOCUMENT_MB"] * 1024 * 1024)

@@ -1,3 +1,8 @@
-Single-database Flask-Migrate configuration.
-  flask --app run db upgrade      # apply migrations to an empty database
-  flask --app run db migrate -m "describe change"   # generate a migration after changing models
+Alembic migrations (Flask-Migrate).
+
+First-time setup or upgrading an original-app database (additive only, never drops data):
+  flask --app main init-db
+
+Later, after changing models:
+  flask --app main db migrate -m "describe change"   # review the generated file before applying
+  flask --app main db upgrade

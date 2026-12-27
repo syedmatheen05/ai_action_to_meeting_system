@@ -1,8 +1,8 @@
 """Baseline schema for NEXUS AI (all tables).
 
 Creates every table that does not exist yet (checkfirst) and never touches existing ones, so it is safe on an empty
-database. A database created by the ORIGINAL app must first be upgraded with `flask --app run upgrade-db` and then
-marked as migrated with `flask --app run db stamp head`. Later schema changes use `flask db migrate` (autogenerate).
+database. A database created by the ORIGINAL app must be upgraded with `flask --app main init-db`, which also records
+this revision. Later schema changes use `flask --app main db migrate` (autogenerate).
 
 Revision ID: 0001_baseline
 Revises:

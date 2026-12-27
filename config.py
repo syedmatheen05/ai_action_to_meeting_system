@@ -5,7 +5,8 @@ import tempfile
 from urllib.parse import quote, unquote
 
 from dotenv import load_dotenv
-from sqlalchemy.pool import NullPool, StaticPool
+from sqlalchemy.engine import make_url
+from sqlalchemy.pool import StaticPool
 
 load_dotenv()
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -83,6 +84,7 @@ class Config:
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
     GEMINI_TEXT_MODEL = os.environ.get("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite").strip()
     GEMINI_AUDIO_MODEL = os.environ.get("GEMINI_AUDIO_MODEL", "gemini-3.5-flash-lite").strip()
+    GEMINI_API_VERSION = os.environ.get("GEMINI_API_VERSION", "v1beta").strip() or "v1beta"
     GEMINI_TIMEOUT_SECONDS = env_int("GEMINI_TIMEOUT_SECONDS", 120)
     GEMINI_AUDIO_TIMEOUT_SECONDS = env_int("GEMINI_AUDIO_TIMEOUT_SECONDS", 600)
     GEMINI_INLINE_AUDIO_MAX_MB = 15
@@ -108,7 +110,8 @@ class Config:
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
     ADMIN_NAME = os.environ.get("ADMIN_NAME", "Administrator").strip() or "Administrator"
-    AUTO_DB_SETUP = True  # create missing tables / add missing columns at startup (never drops anything)
+    # Public address used in emailed links, e.g. https://nexus.example.com (never trust the Host header for these)
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
@@ -133,11 +136,15 @@ class Config:
             values["SECRET_KEY"] = "insecure-development-key"
         url = cls.database_url()
         values["SQLALCHEMY_DATABASE_URI"] = url
+        # Schema changes at startup are automatic only for the local SQLite file; PostgreSQL uses `init-db`.
+        values["AUTO_DB_SETUP"] = env_bool("AUTO_DB_SETUP", url.startswith("sqlite"))
         if url.startswith("postgresql"):
-            connect_args = {"connect_timeout": 10}
+            connect_args = {"connect_timeout": max(2, env_int("DB_CONNECT_TIMEOUT", 10))}
             if "sslmode=" not in url:
                 connect_args["sslmode"] = os.environ.get("DB_SSLMODE", "require")
-            values["SQLALCHEMY_ENGINE_OPTIONS"] = {"poolclass": NullPool, "connect_args": connect_args}
+            values["SQLALCHEMY_ENGINE_OPTIONS"] = {
+                "pool_size": max(1, env_int("DB_POOL_SIZE", 5)), "max_overflow": 5, "pool_timeout": 15,
+                "pool_pre_ping": True, "pool_recycle": 280, "connect_args": connect_args}
         return values
 
 
@@ -151,6 +158,7 @@ class TestingConfig(Config):
     RATELIMIT_ENABLED = False
     AI_ASYNC = False
     AUTO_DB_SETUP = False
+    APP_BASE_URL = ""
     GEMINI_API_KEY = "test-key"
     MAIL_SERVER = ""
     APP_TIMEZONE = "UTC"
@@ -160,6 +168,15 @@ class TestingConfig(Config):
     @classmethod
     def init(cls):
         values = {k: getattr(cls, k) for k in dir(cls) if k.isupper()}
+        url = os.environ.get("TEST_DATABASE_URL", "").strip()
+        if url:  # the tests DROP every table, so only a local database named *test* is accepted
+            url = normalize_database_url(url)
+            parsed = make_url(url)
+            if parsed.host not in ("localhost", "127.0.0.1") or "test" not in (parsed.database or ""):
+                raise RuntimeError("TEST_DATABASE_URL must be a local database whose name contains 'test'.")
+            values["SQLALCHEMY_DATABASE_URI"] = url
+            values["SQLALCHEMY_ENGINE_OPTIONS"] = {}
+            return values
         values["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
         values["SQLALCHEMY_ENGINE_OPTIONS"] = {
             "poolclass": StaticPool, "connect_args": {"check_same_thread": False}}

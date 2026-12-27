@@ -12,7 +12,8 @@ from app.extensions import db
 
 def is_safe_redirect(target):
     """True when `target` points to this same site (prevents open redirects)."""
-    if not target:
+    # Browsers treat "\\" like "/" and "//host" as another site, so refuse both outright.
+    if not target or "\\" in target or target.startswith("//") or any(ord(ch) < 32 for ch in target):
         return False
     host_url = urlparse(request.host_url)
     redirect_url = urlparse(urljoin(request.host_url, target))
@@ -48,7 +49,8 @@ def rate_limit(limit, window_seconds, scope=None, per_user=False):
     def decorator(view):
         @wraps(view)
         def wrapped(*args, **kwargs):
-            if current_app.config.get("RATELIMIT_ENABLED", True):
+            # Only actions are limited: merely viewing or reloading a form must not lock anyone out.
+            if request.method not in ("GET", "HEAD", "OPTIONS") and current_app.config.get("RATELIMIT_ENABLED", True):
                 who = current_user.get_id() if (per_user and current_user.is_authenticated) else client_ip()
                 key = (scope or request.endpoint, who)
                 now = time.monotonic()

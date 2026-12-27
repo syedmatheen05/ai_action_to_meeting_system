@@ -102,6 +102,13 @@ def analytics_pdf(user_name, stats, period_label):
     return buf.getvalue()
 
 
+def _csv_safe(value):
+    """Stop spreadsheet programs from running a name such as '=HYPERLINK(...)' as a formula."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
 def analytics_csv(stats):
     out = io.StringIO()
     w = csv.writer(out)
@@ -113,11 +120,11 @@ def analytics_csv(stats):
                          ("Meetings by category", "by_category"), ("Meetings by type", "by_type"),
                          ("Tasks by status", "by_status"), ("Tasks completed per week", "completed_per_week")):
         for label, value in zip(stats[key]["labels"], stats[key]["values"]):
-            w.writerow([section, label, value])
+            w.writerow([section, _csv_safe(label), value])
     w.writerow([])
     w.writerow(["Assignee", "Assigned", "Completed", "Overdue", "Completion %"])
     for r in stats["assignees"]:
-        w.writerow([r["name"], r["assigned"], r["completed"], r["overdue"], r["rate"]])
+        w.writerow([_csv_safe(r["name"]), r["assigned"], r["completed"], r["overdue"], r["rate"]])
     return out.getvalue()
 
 

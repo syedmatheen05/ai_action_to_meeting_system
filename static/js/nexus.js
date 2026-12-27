@@ -95,8 +95,14 @@
   if (poll) {
     var timer = setInterval(function () {
       fetch(poll.dataset.statusUrl, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-        .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+        .then(function (r) {
+          // Signed out or meeting deleted: polling can never succeed, so stop and reload once.
+          if (r.redirected || r.status === 401 || r.status === 403 || r.status === 404) { clearInterval(timer); location.reload(); return null; }
+          if (!r.ok) throw new Error("status " + r.status);
+          return r.json();
+        })
         .then(function (d) {
+          if (!d) return;
           var label = $("[data-status-label]");
           if (label) label.textContent = d.status === "transcribing" ? "Transcribing the recording…" : "Analyzing the meeting…";
           if (!d.busy) { clearInterval(timer); location.reload(); }

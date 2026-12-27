@@ -5,15 +5,16 @@ SQLAlchemy==2.0.36
 Flask-Login==0.6.3
 Flask-WTF==1.2.2
 Flask-Mailman==1.1.1
-Flask-Migrate>=4.0.7
+Flask-Migrate==4.1.0
 psycopg2-binary==2.9.10
 google-genai==3.0.0
 APScheduler==3.11.3
 email-validator==2.3.0
 python-dotenv==1.1.1
-reportlab>=4.2.5
-pypdf>=5.1.0
-python-docx>=1.1.2
-tzdata>=2025.2
-gunicorn==23.0.0
-pytest>=8.3.4
+reportlab==5.2.0
+pypdf==7.4.2
+python-docx==1.2.0
+tzdata==2026.6
+gunicorn==23.0.0; sys_platform != "win32"
+waitress==3.0.2; sys_platform == "win32"
+pytest==9.2.0

@@ -140,7 +140,7 @@ def test_weekly_report_uses_ai_and_real_stats(auth_client, gemini):
 def test_dashboard_stats_match_data(auth_client):
     new_meeting(auth_client)
     page = auth_client.get("/dashboard/").data.decode()
-    assert "Total meetings" in page and "Launch planning sync" in page
+    assert "Total meetings" in page and "Launch sync" in page
 
 
 # ------------------------------------------------------------------ notifications

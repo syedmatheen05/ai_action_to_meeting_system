@@ -63,7 +63,8 @@ def parse_json_object(text):
 class GeminiService:
     def __init__(self, api_key, text_model, audio_model, timeout_seconds=120, audio_timeout_seconds=600,
                  inline_audio_max_bytes=15 * 1024 * 1024, client_factory=None, sleep=time.sleep,
-                 file_wait_seconds=180):
+                 file_wait_seconds=180, api_version="v1beta"):
+        self.api_version = api_version
         self.api_key = (api_key or "").strip()
         self.text_model = text_model
         self.audio_model = audio_model
@@ -84,6 +85,7 @@ class GeminiService:
             timeout_seconds=config.get("GEMINI_TIMEOUT_SECONDS", 120),
             audio_timeout_seconds=config.get("GEMINI_AUDIO_TIMEOUT_SECONDS", 600),
             inline_audio_max_bytes=config.get("GEMINI_INLINE_AUDIO_MAX_MB", 15) * 1024 * 1024,
+            api_version=config.get("GEMINI_API_VERSION") or "v1beta",
         )
 
     # ---------------------------------------------------------------- client handling
@@ -102,6 +104,8 @@ class GeminiService:
             else:
                 options = types.HttpOptions(
                     timeout=int(timeout_seconds * 1000),
+                    # google-genai 3.x defaults to "v1"; this app was written for v1beta
+                    api_version=self.api_version,
                     base_url=os.getenv("GEMINI_BASE_URL") or None,
                     retry_options=types.HttpRetryOptions(
                         attempts=3, initial_delay=1.0, max_delay=8.0, http_status_codes=[500, 502, 503, 504]),

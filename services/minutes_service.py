@@ -28,12 +28,19 @@ def get_or_create_minutes(meeting):
         minutes = MeetingMinutes(**build_minutes_from_meeting(meeting), generated_from_data=True)
         meeting.minutes = minutes
         db.session.flush()
+    elif minutes.generated_from_data:  # never edited by hand: keep it in step with the latest analysis
+        _fill(minutes, meeting)
     return minutes
+
+
+def _fill(minutes, meeting):
+    for key, value in build_minutes_from_meeting(meeting).items():
+        if getattr(minutes, key) != value:
+            setattr(minutes, key, value)
 
 
 def regenerate_minutes(meeting):
     minutes = get_or_create_minutes(meeting)
-    for key, value in build_minutes_from_meeting(meeting).items():
-        setattr(minutes, key, value)
+    _fill(minutes, meeting)
     minutes.generated_from_data = True
     return minutes
