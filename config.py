@@ -161,6 +161,7 @@ class TestingConfig(Config):
     APP_BASE_URL = ""
     GEMINI_API_KEY = "test-key"
     MAIL_SERVER = ""
+    MAIL_BACKEND = "locmem"  # tests never open an SMTP connection
     APP_TIMEZONE = "UTC"
     ADMIN_EMAIL = ""
     UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "nexus_test_uploads")
